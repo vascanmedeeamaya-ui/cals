@@ -29,7 +29,7 @@ You need two free accounts. For both, **sign in with GitHub**: it's the easiest 
 
 ### 2.1 Create the project
 1. In Supabase, click **New project**.
-2. **Name:** `karori`
+2. **Name:** `karori` (if Supabase fills in its own name, that's fine too: the name doesn't matter)
 3. **Database password:** click **Generate a password**, then save it in your iPhone's **Passwords** app. You'll almost never need it.
 4. **Region:** pick the one closest to where you live.
 5. Click **Create new project** and wait about 2 minutes until it's ready.
@@ -49,6 +49,9 @@ Karori logs you in with a **6-digit code** you type into the app, not a link. On
      ```
    - Click **Save**.
 3. Open the **Confirm signup** template and paste the same subject and body (your very first login may use this one). Click **Save**.
+
+> ⚠️ **Use the same email as your Supabase account when you log in to Karori.** Supabase's free
+> built-in email service only sends to the email addresses of members of your own Supabase organization.
 
 ### 2.3 Check that email login is on
 **Authentication** → **Sign In / Providers** (or **Providers**) → **Email** should be **enabled**. It's on by default.
@@ -122,7 +125,7 @@ Your app's address is public, so turn off new sign-ups now that your account exi
 | Problem | Fix |
 |---|---|
 | The yellow **"Setup not finished"** box still shows | The environment variables are missing or misspelled. Check the names in Vercel exactly (step 3.4), then **Redeploy**. |
-| **No email arrives** | Check spam. Make sure the Magic Link template contains `{{ .Token }}` (step 2.2). Supabase's built-in email sender only sends a few emails per hour, so wait and try again. |
+| **No email arrives** | Check spam. Make sure the Magic Link template contains `{{ .Token }}` (step 2.2). Use the **same email as your Supabase account** (the free built-in sender only emails your own organization's members). It also only sends a few emails per hour, so wait and try again. |
 | **"That code didn't work"** | Codes expire after 1 hour, and only the newest code works. Tap **Resend code**. |
 | **"Too many tries"** | Wait a minute (or up to an hour for emails), then try again. |
 | **"This email doesn't have an account"** | Sign-ups were turned off before your account was created. Turn sign-ups on (step 5), log in once, then turn them off again. |
