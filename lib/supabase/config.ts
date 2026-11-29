@@ -17,10 +17,15 @@ interface RawEnv {
   anonKey?: string;
 }
 
+/** Trims spaces and stray quote marks (easy to paste by accident from a .env snippet). */
+function clean(value: string | undefined): string | undefined {
+  return value?.trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
 export function parseSupabaseEnv(raw: RawEnv): SupabaseEnv | null {
-  const url = raw.url?.trim();
+  const url = clean(raw.url);
   // New Supabase projects call it the "publishable key"; older ones the "anon key". Either works.
-  const key = (raw.publishableKey || raw.anonKey)?.trim();
+  const key = clean(raw.publishableKey) || clean(raw.anonKey);
   if (!url || !key) return null;
   if (!/^https:\/\/[^\s/]+/.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(url)) return null;
   return { url: url.replace(/\/+$/, ""), key };

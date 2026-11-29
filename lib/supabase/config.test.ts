@@ -28,6 +28,13 @@ describe("parseSupabaseEnv", () => {
     });
   });
 
+  it("ignores stray quote marks around pasted values", () => {
+    expect(parseSupabaseEnv({ url: '"https://abc.supabase.co"', publishableKey: "'sb_publishable_x'" })).toEqual({
+      url: "https://abc.supabase.co",
+      key: "sb_publishable_x",
+    });
+  });
+
   it("rejects a URL that isn't https", () => {
     expect(parseSupabaseEnv({ url: "abc.supabase.co", publishableKey: "key" })).toBeNull();
     expect(parseSupabaseEnv({ url: "http://abc.supabase.co", publishableKey: "key" })).toBeNull();
