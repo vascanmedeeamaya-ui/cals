@@ -2,6 +2,8 @@
 
 import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { useEffect, useId, type ReactNode } from "react";
+import { useScrollLock } from "@/components/hooks/useScrollLock";
+import { overlayStyle, useVisualViewport } from "@/components/hooks/useVisualViewport";
 import { Jp } from "./Jp";
 
 interface SheetProps {
@@ -19,29 +21,27 @@ interface SheetProps {
 /**
  * iOS-style bottom sheet: slides up; drag the handle down or tap outside to close.
  * (Only the handle/title area drags, so typing and scrolling inside work normally.)
+ * While open, the page behind is frozen, and the sheet stays above the keyboard.
  */
 export function Sheet({ open, onClose, title, jp, children, headerRight, testId }: SheetProps) {
   const titleId = useId();
   const drag = useDragControls();
+  const viewport = useVisualViewport();
+  useScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[60]">
+        <div className="fixed inset-0 z-[60]" style={overlayStyle(viewport)}>
           <motion.button
             type="button"
             aria-label="Close"
@@ -56,7 +56,7 @@ export function Sheet({ open, onClose, title, jp, children, headerRight, testId 
             aria-modal="true"
             aria-labelledby={titleId}
             data-testid={testId}
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-lg flex-col rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline"
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92%] max-w-lg flex-col rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

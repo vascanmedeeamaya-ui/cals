@@ -2,7 +2,9 @@
 
 import { LoaderCircle, PenLine, ScanBarcode, Search, X, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useScrollLock } from "@/components/hooks/useScrollLock";
+import { overlayStyle, useVisualViewport } from "@/components/hooks/useVisualViewport";
 import { useDebounced } from "@/components/hooks/useDebounced";
 import { Jp } from "@/components/ui/Jp";
 import { useToast } from "@/components/ui/Toast";
@@ -53,6 +55,14 @@ function isSaved(food: FoodData | Food): food is Food {
 
 function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; date: string; today: string | null; onClose: () => void }) {
   const toast = useToast();
+  const viewport = useVisualViewport();
+  const searchInput = useRef<HTMLInputElement>(null);
+  useScrollLock(true);
+  // Focus search right away (still inside the tap, so iPhone opens the keyboard),
+  // without letting the browser scroll anything.
+  useLayoutEffect(() => {
+    if (request.mode !== "scan" && request.mode !== "quick") searchInput.current?.focus({ preventScroll: true });
+  }, [request.mode]);
   const actions = useLogActions();
   const slots = useMealSlots();
   const mealSlots = slots.data ?? [];
@@ -185,10 +195,13 @@ function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; 
   return (
     <motion.div
       className="fixed inset-0 z-50 flex flex-col bg-bg"
-      initial={{ y: "100%" }}
-      animate={{ y: 0 }}
-      exit={{ y: "100%" }}
-      transition={{ type: "spring", stiffness: 380, damping: 40 }}
+      style={overlayStyle(viewport)}
+      // A short rise + fade (not a slide from off-screen): the search box is already
+      // on screen when it gets focus, so iPhone Safari doesn't scroll to "find" it.
+      initial={{ opacity: 0, y: 28 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 28 }}
+      transition={{ type: "spring", stiffness: 420, damping: 36 }}
       role="dialog"
       aria-label="Add food"
       data-testid="add-flow"
@@ -216,7 +229,7 @@ function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; 
             enterKeyHint="search"
             aria-label="Search foods"
             placeholder="Search foods or brands"
-            autoFocus={request.mode !== "scan" && request.mode !== "quick"}
+            ref={searchInput}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-12 w-full rounded-2xl bg-surface pl-11 pr-10 text-[17px] outline-none ring-1 ring-hairline placeholder:text-label-3 focus:ring-2 focus:ring-brand [&::-webkit-search-cancel-button]:hidden"

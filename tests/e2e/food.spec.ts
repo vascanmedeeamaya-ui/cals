@@ -254,3 +254,28 @@ test("Open Food Facts is only searched after a pause or on Search, not on every 
   expect(calls.off).toEqual(["oreo cookies"]);
   expect(OREO_PARTIAL_CODE).toBeTruthy();
 });
+
+test("opening Add food freezes the page behind it and returns to the same spot", async ({ page }) => {
+  await login(page);
+  await expect(meal(page, "Snacks")).toBeVisible(); // meals loaded: the page has its full height
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const before = await page.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(200);
+
+  await page.getByRole("button", { name: "Add to Snacks" }).click();
+  await expect(addFlow(page)).toBeVisible();
+  await expect(addFlow(page).getByLabel("Search foods")).toBeFocused();
+  expect(await page.evaluate(() => document.body.dataset.scrollLocked)).toBe("true");
+
+  // Sheets inside it lock too, and closing one doesn't unfreeze the page early.
+  await addFlow(page).getByRole("button", { name: "Quick add" }).click();
+  await expect(page.getByTestId("quick-add-sheet")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("quick-add-sheet")).toBeHidden();
+  expect(await page.evaluate(() => document.body.dataset.scrollLocked)).toBe("true");
+
+  await addFlow(page).getByRole("button", { name: "Close" }).click();
+  await expect(addFlow(page)).toBeHidden();
+  expect(await page.evaluate(() => document.body.dataset.scrollLocked)).toBeUndefined();
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});

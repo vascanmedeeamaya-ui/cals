@@ -3,6 +3,7 @@
 import { Camera, Keyboard, LoaderCircle, X } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { overlayStyle, useVisualViewport } from "@/components/hooks/useVisualViewport";
 import { barcodeCandidates } from "@/lib/food/off";
 
 type Status = "starting" | "scanning" | "denied" | "unavailable";
@@ -33,6 +34,7 @@ function getDetector(): Promise<Detector> {
 /** Full-screen camera that finds a food barcode, with typing and photo fallbacks. */
 export function Scanner({ onDetected, onClose }: { onDetected: (code: string) => void; onClose: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
+  const viewport = useVisualViewport();
   const [status, setStatus] = useState<Status>("starting");
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
@@ -127,6 +129,7 @@ export function Scanner({ onDetected, onClose }: { onDetected: (code: string) =>
   return (
     <motion.div
       className="fixed inset-0 z-[55] flex flex-col bg-black"
+      style={overlayStyle(viewport)}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -168,7 +171,7 @@ export function Scanner({ onDetected, onClose }: { onDetected: (code: string) =>
             <input
               aria-label="Barcode number"
               inputMode="numeric"
-              autoFocus
+              autoFocus={typing}
               placeholder="Barcode number"
               value={typed}
               onChange={(e) => {
