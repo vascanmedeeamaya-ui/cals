@@ -1,5 +1,5 @@
 /// <reference lib="webworker" />
-// Karoki service worker. Bundled into public/sw.js by scripts/build-sw.mjs.
+// Karori service worker. Bundled into public/sw.js by scripts/build-sw.mjs.
 //
 // Uses Serwist's recommended Next.js caching rules, with a few rules of our own
 // placed first so they win:
@@ -9,10 +9,10 @@
 import { defaultCache } from "@serwist/turbopack/worker";
 import { NetworkOnly, Serwist } from "serwist";
 
-declare const __KAROKI_BUILD_ID__: string;
+declare const __KARORI_BUILD_ID__: string;
 
 const serwist = new Serwist({
-  precacheEntries: [{ url: "/offline", revision: __KAROKI_BUILD_ID__ }],
+  precacheEntries: [{ url: "/offline", revision: __KARORI_BUILD_ID__ }],
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,

@@ -1,4 +1,4 @@
-# Karoki
+# Karori
 
 A personal nutrition and fitness app that installs on an iPhone's Home Screen (a PWA). It does three things:
 
@@ -58,6 +58,12 @@ tests/e2e/   Playwright tests
 ## Notes
 
 - The app name lives in `lib/config.ts`.
-- **Design:** a calm, Japanese-inspired dark theme. It uses warm charcoal surfaces (not pure black), off-white text, muted traditional colors (dusty rose, dusty blue, sand, lavender gray, celadon, soft persimmon), serif headings and small vertical kanji accents. All tokens live in `app/globals.css` under `@theme`. To drop the kanji, remove the `kanji` props on `PageHeader`.
+- **Design:** a calm, Japanese-inspired dark theme:
+  - a still, cool gray with a faint pink tint (not pure black), with soft off-white text
+  - muted traditional colors: dusty rose, dusty blue, sand, lavender gray, celadon, soft persimmon, plus vermilion for seals
+  - serif headings, and small Japanese labels beside the English ones (朝食, たんぱく質…)
+  - an **ensō** (Zen brush circle) for the logo, app icon and progress rings (`lib/enso.ts`, `components/ui/EnsoRing.tsx`)
+  - **hanko** seals (`components/ui/Seal.tsx`) and a faint **seigaiha** wave pattern (`bg-seigaiha`)
+  - Tokens live in `app/globals.css` under `@theme`. The katakana name (カロリ) is in `lib/config.ts`.
 - Without Supabase keys the app still runs, and shows a "Setup not finished" notice.
 - E2E tests run in Chromium with iPhone 15 emulation (WebKit isn't available in the build environment). Always test real installs on an actual iPhone too.

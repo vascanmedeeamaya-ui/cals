@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The app built WITH (fake) Supabase keys. The tests play the part of Supabase's auth server.
 
-const SUPABASE = "https://karoki-e2e.supabase.co";
+const SUPABASE = "https://karori-e2e.supabase.co";
 const EMAIL = "me@example.com";
 const GOOD_CODE = "123456";
 

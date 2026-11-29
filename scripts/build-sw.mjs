@@ -27,7 +27,7 @@ await build({
     // Serwist's default rules only cache in production mode. The worker is only
     // registered in production builds (see ServiceWorkerRegister), so this is safe.
     "process.env.NODE_ENV": '"production"',
-    __KAROKI_BUILD_ID__: JSON.stringify(id),
+    __KARORI_BUILD_ID__: JSON.stringify(id),
   },
   logLevel: "warning",
 });

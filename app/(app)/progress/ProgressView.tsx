@@ -6,12 +6,12 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { cn } from "@/lib/cn";
 
-const SEGMENTS: Array<{ id: string; label: string; icon: LucideIcon; color: string; title: string; body: string }> = [
-  { id: "weight", label: "Weight", icon: Scale, color: "var(--color-steps)", title: "Your weight trend", body: "Weigh in any day and see a smoothed trend line. Arrives in stage 3." },
-  { id: "nutrition", label: "Nutrition", icon: ChartLine, color: "var(--color-kcal)", title: "Calories & macros", body: "Daily intake against your targets. Arrives once you're logging food (stages 1–3)." },
-  { id: "steps", label: "Steps", icon: Footprints, color: "var(--color-steps)", title: "Daily steps", body: "Sent automatically from Apple Health every night. Arrives in stage 3." },
-  { id: "gym", label: "Gym", icon: Dumbbell, color: "var(--color-gym)", title: "Training", body: "Sessions per week, volume and PRs. Arrives in stage 4." },
-  { id: "scores", label: "Scores", icon: Trophy, color: "var(--color-carbs)", title: "Weekly scores", body: "Every Monday–Sunday week scored out of 100. Arrives in stage 2." },
+const SEGMENTS: Array<{ id: string; label: string; icon: LucideIcon; color: string; title: string; jp: string; body: string }> = [
+  { id: "weight", label: "Weight", icon: Scale, color: "var(--color-steps)", title: "Your weight trend", jp: "体重", body: "Weigh in any day and see a smoothed trend line. Arrives in stage 3." },
+  { id: "nutrition", label: "Nutrition", icon: ChartLine, color: "var(--color-kcal)", title: "Calories & macros", jp: "栄養", body: "Daily intake against your targets. Arrives once you're logging food (stages 1–3)." },
+  { id: "steps", label: "Steps", icon: Footprints, color: "var(--color-steps)", title: "Daily steps", jp: "歩数", body: "Sent automatically from Apple Health every night. Arrives in stage 3." },
+  { id: "gym", label: "Gym", icon: Dumbbell, color: "var(--color-gym)", title: "Training", jp: "稽古", body: "Sessions per week, volume and PRs. Arrives in stage 4." },
+  { id: "scores", label: "Scores", icon: Trophy, color: "var(--color-carbs)", title: "Weekly scores", jp: "週の成績", body: "Every Monday–Sunday week scored out of 100. Arrives in stage 2." },
 ];
 
 export function ProgressView() {
@@ -39,7 +39,7 @@ export function ProgressView() {
         ))}
       </div>
       <div role="tabpanel">
-        <EmptyState icon={segment.icon} color={segment.color} title={segment.title}>
+        <EmptyState icon={segment.icon} color={segment.color} title={segment.title} jp={segment.jp}>
           {segment.body}
         </EmptyState>
       </div>

@@ -13,6 +13,7 @@ export default function GymPage() {
         icon={Dumbbell}
         color="var(--color-gym)"
         title="Your training log"
+        jp="稽古の記録"
         footer={
           <button type="button" disabled className="h-12 rounded-full bg-gym px-8 text-[17px] font-semibold text-on-accent disabled:opacity-50">
             Start workout

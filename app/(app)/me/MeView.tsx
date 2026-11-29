@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { InstallHint } from "@/components/pwa/InstallHint";
+import { Jp } from "@/components/ui/Jp";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { APP_NAME, APP_VERSION } from "@/lib/config";
 
@@ -24,7 +25,7 @@ export function MeView() {
     <>
       <PageHeader title="Me" kanji="私" />
       <div className="space-y-6">
-        <Group title="Account">
+        <Group title="Account" jp="アカウント">
           <Row label="Signed in as" value={user?.email ?? (configured ? "—" : "Not signed in")} />
           <Row
             label="Database"
@@ -51,7 +52,7 @@ export function MeView() {
 
         <InstallHint variant="card" />
 
-        <Group title="Coming next">
+        <Group title="Coming next" jp="近日">
           <Row label="Profile, goals & targets" value="Stage 2" />
           <Row label="Apple Health steps" value="Stage 3" />
           <Row label="Export my data" value="Stage 6" />
@@ -76,10 +77,13 @@ export function MeView() {
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+function Group({ title, jp, children }: { title: string; jp?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 px-4 text-[13px] font-semibold uppercase tracking-wide text-label-2">{title}</h2>
+      <h2 className="mb-2 flex items-baseline gap-2 px-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-label-2">
+        {title}
+        {jp && <Jp className="normal-case">{jp}</Jp>}
+      </h2>
       <div className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface">{children}</div>
     </section>
   );

@@ -2,16 +2,19 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, type ReactNode } from "react";
+import { Jp } from "./Jp";
 
 interface SheetProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Optional Japanese word shown beside the title. */
+  jp?: string;
   children: ReactNode;
 }
 
 /** iOS-style bottom sheet: slides up, drag down or tap outside to close. */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, jp, children }: SheetProps) {
   const titleId = useId();
 
   useEffect(() => {
@@ -60,9 +63,12 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             <div className="flex justify-center pt-2.5" aria-hidden>
               <div className="h-1.5 w-10 rounded-full bg-surface-3" />
             </div>
-            <h2 id={titleId} className="px-5 pb-2 pt-3 font-serif text-[21px] font-semibold">
-              {title}
-            </h2>
+            <div className="flex items-baseline gap-2 px-5 pb-2 pt-3">
+              <h2 id={titleId} className="font-serif text-[21px] font-semibold">
+                {title}
+              </h2>
+              {jp && <Jp>{jp}</Jp>}
+            </div>
             <div className="px-4 pb-4">{children}</div>
           </motion.div>
         </div>

@@ -38,7 +38,7 @@ const SECONDARY: Action[] = [
 /** The big ＋ button's quick-action sheet. Actions light up as each build stage lands. */
 export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Add">
+    <Sheet open={open} onClose={onClose} title="Add" jp="追加">
       <div className="grid grid-cols-3 gap-3">
         {PRIMARY.map((a) => (
           <button

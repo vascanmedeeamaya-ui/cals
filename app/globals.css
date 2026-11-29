@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Karoki design tokens: a calm, Japanese-inspired dark theme.
+ * Karori design tokens: a calm, Japanese-inspired dark theme.
  *
  * Surfaces are a still, cool gray with the faintest pink tint (nezumi-iro, the
  * "mouse grays" of traditional Japanese dyeing), not pure black and not warm
@@ -33,6 +33,7 @@
   --color-danger: #d0806f; /* muted vermilion */
   --color-warn: #d8bd85; /* ochre */
   --color-warn-bg: #383236;
+  --color-shu: #c26b58; /* shu: seal-ink vermilion, only for hanko seals */
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
@@ -102,6 +103,13 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Seigaiha (青海波): the traditional "blue ocean waves" pattern, drawn very faintly. */
+@utility bg-seigaiha {
+  background-color: var(--color-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 40 20'%3E%3Ccircle cx='20' cy='-10' r='20' fill='%23252328'/%3E%3Ccircle cx='20' cy='-10' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='-10' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='-10' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='-10' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='0' r='20' fill='%23252328'/%3E%3Ccircle cx='0' cy='0' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='0' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='0' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='0' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='0' r='20' fill='%23252328'/%3E%3Ccircle cx='40' cy='0' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='0' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='0' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='0' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='10' r='20' fill='%23252328'/%3E%3Ccircle cx='20' cy='10' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='10' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='10' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='10' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='20' r='20' fill='%23252328'/%3E%3Ccircle cx='0' cy='20' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='20' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='20' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='20' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='20' r='20' fill='%23252328'/%3E%3Ccircle cx='40' cy='20' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='20' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='20' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='20' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='30' r='20' fill='%23252328'/%3E%3Ccircle cx='20' cy='30' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='30' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='30' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='20' cy='30' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='40' r='20' fill='%23252328'/%3E%3Ccircle cx='0' cy='40' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='40' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='40' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='0' cy='40' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='40' r='20' fill='%23252328'/%3E%3Ccircle cx='40' cy='40' r='19.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='40' r='15' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='40' r='10.5' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3Ccircle cx='40' cy='40' r='6' fill='none' stroke='%23ebe6ea' stroke-opacity='0.12' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-size: 40px 20px;
 }
 
 /* Small kanji accents, set in a Mincho (Japanese serif) font. */

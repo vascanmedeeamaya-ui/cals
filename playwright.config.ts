@@ -23,7 +23,7 @@ export default defineConfig({
     },
     {
       command: "npx next start -p 3101 -H 127.0.0.1",
-      env: { KAROKI_DIST_DIR: ".next-e2e-auth" },
+      env: { KARORI_DIST_DIR: ".next-e2e-auth" },
       url: "http://127.0.0.1:3101/login",
       reuseExistingServer: false,
       timeout: 60_000,

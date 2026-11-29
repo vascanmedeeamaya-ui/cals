@@ -1,4 +1,4 @@
-# Karoki: build plan
+# Karori: build plan
 
 Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with tests, a commit, and a "try it on your iPhone" note.
 
@@ -9,7 +9,7 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
 ```
            iPhone (Home Screen app, PWA)
  ┌───────────────────────────────────────────────┐
- │  Karoki UI (Next.js + React, dark iOS style)    │
+ │  Karori UI (Next.js + React, dark iOS style)    │
  │  • service worker: app opens offline          │
  │  • IndexedDB (Dexie): offline outbox + cache  │
  └───────┬───────────────────────────┬───────────┘
@@ -110,7 +110,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 
 | # | Build | What you'll be able to do on your iPhone |
 |---|---|---|
-| **0** | Project setup, dark design system, tab bar, PWA (manifest, icon, service worker), login with email code, install helper, first Vercel deploy, SETUP.md steps 1–5 | Install Karoki on your Home Screen, log in, tap through the empty tabs |
+| **0** | Project setup, dark design system, tab bar, PWA (manifest, icon, service worker), login with email code, install helper, first Vercel deploy, SETUP.md steps 1–5 | Install Karori on your Home Screen, log in, tap through the empty tabs |
 | **1** | Food schema + RLS, OFF + USDA routes with caching, search, barcode scanner, "not found → add product", portion sheet, quick add, recents/favorites, copy meal, saved meals, custom foods, Today screen | Scan and search real foods and log your whole day |
 | **2** | Onboarding, targets (formula + overrides), goal history, day-complete toggle, weekly score + tests, weekly card, Monday recap, score history | See your rings fill against your targets and get a live weekly score |
 | **3** | Weight + trend, profile, steps (manual + Shortcut endpoint + tokens + guide), nutrition/steps charts | Weigh in, see your trend, and get steps automatically every night |

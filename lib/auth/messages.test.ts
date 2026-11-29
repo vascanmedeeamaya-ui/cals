@@ -23,7 +23,7 @@ describe("friendlyAuthError", () => {
 describe("isValidEmail", () => {
   it("accepts normal addresses", () => {
     expect(isValidEmail("me@example.com")).toBe(true);
-    expect(isValidEmail("  me.name+karoki@mail.co.uk ")).toBe(true);
+    expect(isValidEmail("  me.name+karori@mail.co.uk ")).toBe(true);
   });
   it("rejects incomplete ones", () => {
     expect(isValidEmail("me@")).toBe(false);

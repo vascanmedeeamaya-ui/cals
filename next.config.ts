@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Only changed by the end-to-end tests, which build a second copy of the app.
-  distDir: process.env.KAROKI_DIST_DIR || ".next",
+  distDir: process.env.KARORI_DIST_DIR || ".next",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

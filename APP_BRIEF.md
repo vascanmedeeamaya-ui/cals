@@ -1,4 +1,4 @@
-# Karoki: build brief for Claude Code
+# Karori: build brief for Claude Code
 
 > **How to use this:** open Claude Code in this repository and say:
 > *"Read APP_BRIEF.md and follow it."*
@@ -38,7 +38,7 @@ It has three jobs:
 2. **Score my week.** Weeks run Monday→Sunday. Each week gets a 0–100 score and a letter grade based on my calorie and protein goals, and I can see the history of past weeks.
 3. **Track progress.** Weight (with a trend line), height, age, **daily steps** (sent automatically from Apple Health by an iOS Shortcut), and **gym workouts** with a full strength log.
 
-**App name: "Karoki".** Keep the name in one config constant so I can rename it easily.
+**App name: "Karori".** Keep the name in one config constant so I can rename it easily.
 
 ---
 

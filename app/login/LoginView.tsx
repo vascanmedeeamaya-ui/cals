@@ -1,13 +1,13 @@
 "use client";
 
 import { ArrowLeft, Mail, TriangleAlert } from "lucide-react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { Logo } from "@/components/brand/Logo";
 import { InstallHint } from "@/components/pwa/InstallHint";
 import { friendlyAuthError, isCompleteCode, isValidEmail, normalizeCode } from "@/lib/auth/messages";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, APP_NAME_JP } from "@/lib/config";
 import { getSupabase } from "@/lib/supabase/client";
 
 const RESEND_SECONDS = 60;
@@ -86,14 +86,22 @@ export function LoginView() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col px-6 pb-safe pt-[calc(env(safe-area-inset-top)+3rem)]">
-      <div className="flex flex-col items-center text-center">
-        <Image src="/icons/icon-192.png" alt="" width={84} height={84} className="rounded-[20px] shadow-lg" priority unoptimized />
-        <h1 className="mt-5 font-serif text-[36px] font-semibold">{APP_NAME}</h1>
-        <p className="mt-1 text-[17px] text-label-2">Log food fast. Score your week.</p>
+    <main className="relative mx-auto flex min-h-dvh max-w-sm flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+3rem)]">
+      {/* Faint seigaiha waves fading in at the bottom of the screen. */}
+      <div
+        aria-hidden
+        className="bg-seigaiha pointer-events-none fixed inset-x-0 bottom-0 z-0 h-56 [mask-image:linear-gradient(to_top,black,transparent)]"
+      />
+      <div className="relative z-10 flex flex-col items-center text-center">
+        <Logo size={112} />
+        <h1 className="mt-6 font-serif text-[38px] font-semibold leading-none">{APP_NAME}</h1>
+        <p aria-hidden className="kanji mt-2 text-[14px] tracking-[0.5em] text-label-3">
+          {APP_NAME_JP}
+        </p>
+        <p className="mt-3 text-[17px] text-label-2">Log food fast. Score your week.</p>
       </div>
 
-      <div className="mt-8 space-y-4">
+      <div className="relative z-10 mt-8 space-y-4">
         <InstallHint variant="card" />
 
         {!configured && (

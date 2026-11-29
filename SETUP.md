@@ -1,6 +1,6 @@
-# Setting up Karoki: beginner guide
+# Setting up Karori: beginner guide
 
-By the end of this guide, Karoki runs at its own web address and is installed on your iPhone.
+By the end of this guide, Karori runs at its own web address and is installed on your iPhone.
 **Time:** about 30–45 minutes. **Cost:** free.
 
 > 🔒 **One rule:** never paste keys or passwords into a chat, email or message, and that includes Claude.
@@ -29,20 +29,20 @@ You need two free accounts. For both, **sign in with GitHub**: it's the easiest 
 
 ### 2.1 Create the project
 1. In Supabase, click **New project**.
-2. **Name:** `karoki`
+2. **Name:** `karori`
 3. **Database password:** click **Generate a password**, then save it in your iPhone's **Passwords** app. You'll almost never need it.
 4. **Region:** pick the one closest to where you live.
 5. Click **Create new project** and wait about 2 minutes until it's ready.
 
 ### 2.2 Make the login email contain a code
-Karoki logs you in with a **6-digit code** you type into the app, not a link. On iPhone, links open in Safari, which is separate from the installed app, so a link would log in the wrong place.
+Karori logs you in with a **6-digit code** you type into the app, not a link. On iPhone, links open in Safari, which is separate from the installed app, so a link would log in the wrong place.
 
 1. Go to **Authentication** → **Emails** (it may be called **Email Templates**).
 2. Open the **Magic Link** template.
-   - **Subject:** `Your Karoki code`
+   - **Subject:** `Your Karori code`
    - **Body:** delete what's there and paste this:
      ```html
-     <h2>Your Karoki code</h2>
+     <h2>Your Karori code</h2>
      <p>Type this code into the app:</p>
      <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
      <p>It expires in 1 hour. If you didn't ask for it, you can ignore this email.</p>
@@ -69,7 +69,7 @@ Keep this tab open for step 3.
 
 ---
 
-## Step 3: Put Karoki online with Vercel
+## Step 3: Put Karori online with Vercel
 
 1. In Vercel, click **Add New…** → **Project**.
 2. Find **`cals`** in the list and click **Import**.
@@ -83,21 +83,21 @@ Keep this tab open for step 3.
 
 5. Click **Deploy** and wait 1–2 minutes.
 6. When it's done, click the preview to open your app. Your address looks like **`https://cals-something.vercel.app`**. Save it somewhere: this is your app's address.
-   - *Optional:* **Settings** → **Domains** lets you change it to something nicer, e.g. `karoki-yourname.vercel.app`.
+   - *Optional:* **Settings** → **Domains** lets you change it to something nicer, e.g. `karori-yourname.vercel.app`.
 
 Good to know:
 - **Every time new code is pushed, Vercel updates the app by itself** (it takes about 1–2 minutes).
 - If you **change an environment variable** later, you must redeploy: **Deployments** → **⋯** next to the latest one → **Redeploy**.
 
-✅ **Check:** opening your address shows the Karoki login screen **without** the yellow "Setup not finished" box.
+✅ **Check:** opening your address shows the Karori login screen **without** the yellow "Setup not finished" box.
 
 ---
 
-## Step 4: Install Karoki on your iPhone and log in
+## Step 4: Install Karori on your iPhone and log in
 
 1. On your iPhone, open **Safari** (it must be Safari) and go to your app's address.
 2. Tap the **Share** button (the square with an arrow pointing up) → scroll down → **Add to Home Screen** → **Add**.
-3. Go to your Home Screen and **open Karoki from its icon**.
+3. Go to your Home Screen and **open Karori from its icon**.
    On iPhone, the installed app and Safari keep separate logins. Always log in **inside the installed app**.
 4. Type your email → **Send me a code** → check your email → type the code → **Log in**.
 
@@ -127,8 +127,8 @@ Your app's address is public, so turn off new sign-ups now that your account exi
 | **"Too many tries"** | Wait a minute (or up to an hour for emails), then try again. |
 | **"This email doesn't have an account"** | Sign-ups were turned off before your account was created. Turn sign-ups on (step 5), log in once, then turn them off again. |
 | Logged in in Safari, but the app asks me to log in | Expected: they're separate on iPhone. Log in inside the Home Screen app. |
-| The app didn't update after a change | Close Karoki completely (swipe it away in the app switcher) and open it again. |
-| Supabase says the project is **paused** | Free projects pause after about a week of no use. Open the Supabase dashboard → **Restore project**. Using Karoki regularly keeps it awake. |
+| The app didn't update after a change | Close Karori completely (swipe it away in the app switcher) and open it again. |
+| Supabase says the project is **paused** | Free projects pause after about a week of no use. Open the Supabase dashboard → **Restore project**. Using Karori regularly keeps it awake. |
 
 ---
 
