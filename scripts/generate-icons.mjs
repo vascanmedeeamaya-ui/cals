@@ -6,7 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 const TAU = Math.PI * 2;
 
-/** Two concentric progress rings (dusty rose + dusty blue) on warm charcoal. */
+/** Two concentric progress rings (dusty rose + dusty blue) on cool gray. */
 function iconSvg() {
   const outerR = 152;
   const innerR = 92;
@@ -15,8 +15,8 @@ function iconSvg() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3a3834"/>
-      <stop offset="1" stop-color="#22211f"/>
+      <stop offset="0" stop-color="#3a373e"/>
+      <stop offset="1" stop-color="#211f24"/>
     </linearGradient>
     <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#ecc3bc"/>

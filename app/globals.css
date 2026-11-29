@@ -1,37 +1,38 @@
 @import "tailwindcss";
 
 /*
- * Kalo design tokens: a calm, Japanese-inspired dark theme.
+ * Karoki design tokens: a calm, Japanese-inspired dark theme.
  *
- * Surfaces are warm charcoal (not pure black) and text is unbleached
- * off-white (kinari). The accents are muted traditional Japanese colors:
+ * Surfaces are a still, cool gray with the faintest pink tint (nezumi-iro, the
+ * "mouse grays" of traditional Japanese dyeing), not pure black and not warm
+ * brown. Text is a soft off-white. Accents are muted traditional colors:
  *   sakura-nezumi (dusty rose) · hanada-nezumi (dusty blue) · suna (sand beige)
  *   fuji-nezumi (lavender gray) · seiji (celadon) · kaki (soft persimmon)
  * Every macro has ONE color used everywhere (rings, bars, chips, charts).
  */
 @theme {
-  --color-bg: #252422;
-  --color-surface: #2e2d2a;
-  --color-surface-2: #383632;
-  --color-surface-3: #46433e;
-  --color-separator: rgb(226 214 196 / 0.09);
-  --color-hairline: rgb(226 214 196 / 0.07);
+  --color-bg: #252328;
+  --color-surface: #2d2b31;
+  --color-surface-2: #37353c;
+  --color-surface-3: #44414a;
+  --color-separator: rgb(232 224 236 / 0.09);
+  --color-hairline: rgb(232 224 236 / 0.07);
 
-  --color-label: #ece6dc;
-  --color-label-2: rgb(236 230 220 / 0.6);
-  --color-label-3: rgb(236 230 220 / 0.34);
+  --color-label: #ebe6ea;
+  --color-label-2: rgb(235 230 234 / 0.6);
+  --color-label-3: rgb(235 230 234 / 0.34);
 
   --color-brand: #d9a9a2; /* sakura-nezumi */
-  --color-on-accent: #2a2522; /* text on accent-colored buttons */
+  --color-on-accent: #29242a; /* text on accent-colored buttons */
   --color-kcal: #d9a9a2; /* sakura-nezumi: dusty rose */
   --color-protein: #8fa8be; /* hanada-nezumi: dusty blue */
-  --color-carbs: #d3c09c; /* suna: sand beige */
+  --color-carbs: #d5c7ae; /* suna: pale sand beige */
   --color-fat: #a99cbb; /* fuji-nezumi: lavender gray */
   --color-steps: #93b3a6; /* seiji: celadon */
   --color-gym: #c99c7b; /* kaki: soft persimmon */
   --color-danger: #d0806f; /* muted vermilion */
   --color-warn: #d8bd85; /* ochre */
-  --color-warn-bg: #3a3328;
+  --color-warn-bg: #383236;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
@@ -54,9 +55,9 @@
 
   body {
     min-height: 100dvh;
-    /* A barely-visible paper grain (washi), so the charcoal doesn't feel flat. */
+    /* A barely-visible paper grain (washi), so the gray doesn't feel flat. */
     background-color: var(--color-bg);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.92 0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;

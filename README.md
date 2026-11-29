@@ -1,4 +1,4 @@
-# Kalo
+# Karoki
 
 A personal nutrition and fitness app that installs on an iPhone's Home Screen (a PWA). It does three things:
 

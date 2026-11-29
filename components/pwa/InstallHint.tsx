@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from "react";
 import { APP_NAME } from "@/lib/config";
 import { shouldShowInstallHint, type NavigatorLike } from "@/lib/platform";
 
-const DISMISS_KEY = "kalo.installHint.dismissed";
+const DISMISS_KEY = "karoki.installHint.dismissed";
 const subscribe = () => () => {};
 
 function computeShow(): boolean {

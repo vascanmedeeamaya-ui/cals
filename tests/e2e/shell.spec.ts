@@ -62,7 +62,7 @@ test("install instructions are hidden once installed (standalone mode)", async (
 
 test("login screen explains that setup isn't finished", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Kalo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Karoki" })).toBeVisible();
   await expect(page.getByTestId("setup-help")).toBeVisible();
   await page.getByLabel("Email").fill("me@example.com");
   await page.getByRole("button", { name: /send me a code/i }).click();
@@ -79,7 +79,7 @@ test("web app manifest is valid for installing", async ({ request }) => {
   const res = await request.get("/manifest.webmanifest");
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
-  expect(manifest).toMatchObject({ name: "Kalo", display: "standalone", start_url: "/today", background_color: "#252422" });
+  expect(manifest).toMatchObject({ name: "Karoki", display: "standalone", start_url: "/today", background_color: "#252328" });
   expect(manifest.icons).toHaveLength(3);
   for (const icon of manifest.icons) {
     const iconRes = await request.get(icon.src);
