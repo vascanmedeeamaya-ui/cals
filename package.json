@@ -13,7 +13,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
     "e2e:build": "npm run build && KARORI_DIST_DIR=.next-e2e-auth NEXT_PUBLIC_SUPABASE_URL=https://karori-e2e.supabase.co NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e next build",
-    "test:db": "bash supabase/tests/run.sh"
+    "test:db": "bash supabase/tests/run.sh",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:sql": "node scripts/db-sql.mjs"
   },
   "dependencies": {
     "@serwist/turbopack": "^9.6.0",
