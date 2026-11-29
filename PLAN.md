@@ -1,0 +1,129 @@
+# Kalo: build plan
+
+Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with tests, a commit, and a "try it on your iPhone" note.
+
+---
+
+## 1. How the pieces fit together
+
+```
+           iPhone (Home Screen app, PWA)
+ ┌───────────────────────────────────────────────┐
+ │  Kalo UI (Next.js + React, dark iOS style)    │
+ │  • service worker: app opens offline          │
+ │  • IndexedDB (Dexie): offline outbox + cache  │
+ └───────┬───────────────────────────┬───────────┘
+         │ my data (login + RLS)     │ food lookups, AI
+         ▼                           ▼
+ ┌────────────────┐        ┌──────────────────────────────┐
+ │   Supabase     │        │  Vercel server routes        │
+ │  • Auth (code) │◄───────┤  /api/food/*   → OFF, USDA   │
+ │  • Postgres    │        │  /api/ai/*     → Claude API  │
+ │  • RLS on all  │        │  /api/ingest/* ← iOS Shortcut│
+ └────────────────┘        └──────────────────────────────┘
+                                ▲
+              iPhone Shortcut ──┘ (every night: today's steps)
+```
+
+- **My own data** (logs, weights, workouts…) goes straight from the app to Supabase. It's protected by login + Row Level Security, so only my account can read or write it.
+- **Anything that needs a secret key** (USDA, Anthropic), or a header browsers can't send (Open Food Facts User-Agent), goes through **server routes** on Vercel. Keys never reach the phone.
+- **Offline:** each new log entry gets a client-generated ID and goes into a local outbox first, then syncs. Retries are safe because the ID makes them idempotent.
+
+## 2. Tools (versions checked today, 2026-11-29)
+
+| Purpose | Package | Version |
+|---|---|---|
+| Framework | `next` / `react` | 16.4.x / 19.3.x |
+| Styling | `tailwindcss` | 4.3.x |
+| Animation / confetti | `motion`, `canvas-confetti` | 14.x, 1.9.x |
+| Database / auth | `@supabase/supabase-js`, `@supabase/ssr` | 2.119.x, 0.12.x |
+| Data fetching / validation | `@tanstack/react-query`, `zod` | 5.x, 4.x |
+| Offline storage | `dexie` | 4.4.x |
+| PWA / service worker | `serwist` + `@serwist/turbopack` (Next 16 builds with Turbopack by default). Fallback: `@serwist/next` with a webpack build | 9.6.x |
+| Barcode (works in iOS Safari) | `barcode-detector` (ZXing-wasm polyfill) | 3.2.x |
+| Charts | `recharts` | 3.11.x |
+| Dates (local timezone) | `date-fns` + `@date-fns/tz` | 4.x / 1.5.x |
+| AI | `@anthropic-ai/sdk` | 1.14.x |
+| Tests | `vitest`, `@playwright/test` (WebKit + iPhone emulation) | 5.x, 1.65.x |
+
+## 3. Folder structure
+
+```
+app/
+  (auth)/login            email + 6-digit code
+  (app)/today             home screen
+  (app)/progress          weight · nutrition · steps · gym · scores
+  (app)/gym               routines, active workout, history
+  (app)/me                profile, goals, settings
+  onboarding/
+  api/food/search         merged OFF + USDA search (cached)
+  api/food/barcode/[code]
+  api/ai/{meal-photo,meal-text,label}
+  api/ingest/{steps,weight}   Bearer token, for the iOS Shortcut
+components/               ui kit (rings, sheets, tab bar, steppers…)
+lib/
+  nutrition/              per-100g math, portions, OFF/USDA normalizers
+  scoring/weekly-score.ts pure function + config  (unit-tested)
+  targets/                Mifflin-St Jeor, macros, adaptive TDEE (unit-tested)
+  gym/                    e1RM (Epley), PR detection (unit-tested)
+  offline/                Dexie outbox + sync
+  supabase/               clients (browser + server)
+supabase/migrations/      SQL schema + RLS + seed exercises
+tests/                    vitest unit + playwright e2e
+```
+
+## 4. Database (Supabase / Postgres)
+
+Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared seed exercises, which are read-only.
+
+| Table | What it holds | Key columns |
+|---|---|---|
+| `profiles` | me | sex, birthdate, height_cm, activity_level, country_code, timezone, step_goal (10000), rest_timer_s (90), ai_daily_cap (40) |
+| `goal_history` | targets over time | effective_from (date), goal_type (cut/maintain/bulk), rate_kg_per_week, kcal, protein_g, carbs_g, fat_g, source (formula/manual/adaptive) |
+| `meal_slots` | Breakfast/Lunch/Dinner/Snacks (editable) | name, sort_order, starts_at (time, for auto-pick) |
+| `foods` | my custom foods + cached OFF/USDA products | source (off/usda/custom), external_id, barcode, name, brand, image_url, basis (g/ml), kcal/protein/carbs/fat/fiber/sugar/satfat/sodium **per 100**, serving_g, serving_label, portions (json), is_favorite, use_count, last_used_at, copied_from_id |
+| `log_entries` | what I ate | client_id (uuid, for offline idempotency), log_date, meal_slot_id, food_id, name/brand, amount + unit, **nutrient snapshot** (kcal, P, C, F, fiber, sugar, satfat, sodium), source (search/barcode/quick/ai_photo/ai_text/copy/saved_meal), is_ai_estimate |
+| `saved_meals` + `saved_meal_items` | "My usual breakfast" | name; food_id + grams |
+| `day_status` | "Day complete" toggle | log_date, is_complete |
+| `weigh_ins` | weight | measured_on (one per day, latest wins), weight_kg, source (manual/shortcut) |
+| `steps_daily` | steps | day, steps, source (manual/shortcut) |
+| `api_tokens` | Shortcut tokens | token_hash, label, last_used_at, revoked_at |
+| `exercises` | library (about 100 seeded + my custom ones) | name, muscle_group, equipment, kind (weight_reps/bodyweight_reps/timed) |
+| `routines` + `routine_exercises` | "Push Day" | sort_order, target_sets, target_reps, rest_s |
+| `workouts` | sessions | started_at, ended_at, routine_id, notes, kind (full/checkin), status (in_progress/finished) |
+| `workout_exercises` + `workout_sets` | what I lifted | weight_kg, reps, duration_s, distance_m, rpe, completed_at |
+| `weekly_score_snapshots` | stored week results | week_start, score, grade, breakdown (json). Recalculated if I edit that week |
+| `tdee_estimates` | Monday suggestions | est_tdee, suggested_kcal, data_days, decision (pending/applied/kept) |
+| `ai_usage` | daily AI cap | day, count |
+
+## 5. Screens
+
+- **Login** (email → 6-digit code), **Install helper** (shown in regular Safari), **Onboarding** (6 short steps → shows the calculated targets, which I can adjust).
+- **Today:** date switcher (swipe between days), big calorie ring (remaining), P/C/F bars, meal sections with ＋, weekly score card, steps ring, gym chip, "Day complete" toggle, Monday cards (week recap + TDEE check-in).
+- **＋ sheet:** Scan · Search · AI photo · Describe meal · Quick add · Log weight · Start workout.
+- **Food:** search, scanner, portion sheet, quick add, custom food form (+ AI label scan), saved meals, AI review sheet.
+- **Progress:** Weight · Nutrition · Steps · Gym · Weekly scores (+ week detail), with 1W–All ranges.
+- **Gym:** home (routines, recent workouts, calendar), routine editor, active workout (rest timer), exercise picker, summary + PRs, exercise detail charts.
+- **Me:** profile, goals + history, "how we got your numbers", adaptive TDEE, meals, Apple Health connect (tokens + guide), AI cap, data export, sign out.
+
+## 6. Phases
+
+| # | Build | What you'll be able to do on your iPhone |
+|---|---|---|
+| **0** | Project setup, dark design system, tab bar, PWA (manifest, icon, service worker), login with email code, install helper, first Vercel deploy, SETUP.md steps 1–5 | Install Kalo on your Home Screen, log in, tap through the empty tabs |
+| **1** | Food schema + RLS, OFF + USDA routes with caching, search, barcode scanner, "not found → add product", portion sheet, quick add, recents/favorites, copy meal, saved meals, custom foods, Today screen | Scan and search real foods and log your whole day |
+| **2** | Onboarding, targets (formula + overrides), goal history, day-complete toggle, weekly score + tests, weekly card, Monday recap, score history | See your rings fill against your targets and get a live weekly score |
+| **3** | Weight + trend, profile, steps (manual + Shortcut endpoint + tokens + guide), nutrition/steps charts | Weigh in, see your trend, and get steps automatically every night |
+| **4** | Exercise library, routines, active workout + rest timer + auto-save, summary + PRs, history, charts, quick check-in | Log a real gym session with last time's numbers shown |
+| **5** | AI photo / text / label (review sheet, daily cap), adaptive TDEE + Monday check-in | Snap a meal and get an editable estimate |
+| **6** | Offline outbox + sync indicator, streaks/badges/confetti, polish, accessibility, data export | Log with no signal, plus the fun extras |
+
+**Tests:** Vitest for all the math (nutrition, portions, weekly score edge cases, targets, adaptive TDEE, e1RM/PRs). Playwright e2e for the main flows on an emulated iPhone (WebKit).
+
+## 7. Known blockers and decisions
+
+1. **GitHub push is blocked right now.** Claude doesn't have access to `vascanmedeeamaya-ui/cals`. Fix: reconnect GitHub at https://claude.ai/connect-github and install the Claude GitHub App on the repo from there. **Needed before Phase 0 ends**, because Vercel deploys from GitHub. Until then, commits are saved in this workspace only.
+2. **This workspace can't reach Open Food Facts, USDA, or some docs sites** (network policy). Your real app on Vercel isn't affected. For Phase 1 testing I'll ask you (with an approval pop-up) to allow `world.openfoodfacts.org`, `search.openfoodfacts.org`, `api.nal.usda.gov` and `openfoodfacts.github.io` here. Until then I'll build against saved sample responses.
+3. **Open Food Facts details:** I'll confirm the current search endpoint and rate limits from their docs once that site is reachable, before writing the search route.
+4. **Accounts you'll create** (I'll walk you through each when we get there): Supabase and Vercel in Phase 0; a USDA key (api.data.gov) in Phase 1; an Anthropic API key in Phase 5. All free except Anthropic usage.
+5. **The Open Food Facts User-Agent** needs a contact (an email or website you choose). I'll ask in Phase 1.
