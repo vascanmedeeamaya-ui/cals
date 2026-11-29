@@ -110,6 +110,28 @@ Your app's address is public, so turn off new sign-ups now that your account exi
 
 ---
 
+## Step 6: Set up the database tables (stage 1, food logging)
+
+This creates Karori's tables and their security rules. You only do it once per stage that changes the database, and running it twice does nothing extra.
+
+1. Open `supabase/manual/setup.sql` on GitHub and click **Copy raw file** (the two-squares icon next to **Raw**).
+2. Open your project's SQL Editor: `https://supabase.com/dashboard/project/<your-project-id>/sql/new`.
+3. Click into the editor, paste (**Ctrl/Cmd + V**), then click **Run**.
+4. If Supabase warns that a table has no Row Level Security, choose **Run and enable RLS**. (That's Karori's private bookkeeping table, which visitors can't reach anyway.)
+5. ✅ The results show a row for each setup step, e.g. `20261129000001_food_logging`.
+
+## Step 7: Add the USDA key to Vercel (generic foods)
+
+The free USDA key (from **api.data.gov/signup**, sent by email) powers searches for generic foods like chicken, rice and bananas.
+
+1. **Vercel** → your project → **Settings** → **Environment Variables**.
+2. Add **Key** `USDA_API_KEY` with your key as the **Value** → **Save**.
+3. **Deployments** → **⋯** next to the newest one → **Redeploy**.
+
+✅ In Karori, tap **＋** → **Search**, type `banana`, and "Generic foods" shows results.
+
+---
+
 ## Troubleshooting
 
 | Problem | Fix |

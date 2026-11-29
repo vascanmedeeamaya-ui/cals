@@ -14,8 +14,9 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 | Stage | What | State |
 |---|---|---|
 | 0 | Foundation: design system, tab bar, PWA + offline shell, email + password login, install helper | ✅ done |
-| 1 | Food logging | next |
-| 2–6 | Goals & weekly score, progress, gym, AI, polish | planned |
+| 1 | Food logging: search (USDA + Open Food Facts), barcode scan, portions, quick add, recents, favorites, saved meals | ✅ done |
+| 2 | Goals & weekly score | next |
+| 3–6 | Progress, gym, AI, polish | planned |
 
 ## Tech
 
