@@ -39,12 +39,12 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
 | Database / auth | `@supabase/supabase-js`, `@supabase/ssr` | 2.119.x, 0.12.x |
 | Data fetching / validation | `@tanstack/react-query`, `zod` | 5.x, 4.x |
 | Offline storage | `dexie` | 4.4.x |
-| PWA / service worker | `serwist` + `@serwist/turbopack` (Next 16 builds with Turbopack by default). Fallback: `@serwist/next` with a webpack build | 9.6.x |
+| PWA / service worker | `serwist` runtime + Serwist's Next.js caching rules (`@serwist/turbopack/worker`), bundled by a small esbuild script into `public/sw.js`. (Serwist's Turbopack route handler doesn't support Cache Components yet.) | 9.6.x |
 | Barcode (works in iOS Safari) | `barcode-detector` (ZXing-wasm polyfill) | 3.2.x |
 | Charts | `recharts` | 3.11.x |
 | Dates (local timezone) | `date-fns` + `@date-fns/tz` | 4.x / 1.5.x |
 | AI | `@anthropic-ai/sdk` | 1.14.x |
-| Tests | `vitest`, `@playwright/test` (WebKit + iPhone emulation) | 5.x, 1.65.x |
+| Tests | `vitest`, `@playwright/test` (Chromium with iPhone 15 emulation; WebKit isn't available in this build environment) | 5.x, 1.63.x |
 
 ## 3. Folder structure
 
@@ -118,11 +118,11 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 | **5** | AI photo / text / label (review sheet, daily cap), adaptive TDEE + Monday check-in | Snap a meal and get an editable estimate |
 | **6** | Offline outbox + sync indicator, streaks/badges/confetti, polish, accessibility, data export | Log with no signal, plus the fun extras |
 
-**Tests:** Vitest for all the math (nutrition, portions, weekly score edge cases, targets, adaptive TDEE, e1RM/PRs). Playwright e2e for the main flows on an emulated iPhone (WebKit).
+**Tests:** Vitest for all the math (nutrition, portions, weekly score edge cases, targets, adaptive TDEE, e1RM/PRs). Playwright e2e for the main flows on an emulated iPhone 15 (Chromium), including a build pointed at a fake Supabase so the login flow is tested end to end.
 
 ## 7. Known blockers and decisions
 
-1. **GitHub push is blocked right now.** Claude doesn't have access to `vascanmedeeamaya-ui/cals`. Fix: reconnect GitHub at https://claude.ai/connect-github and install the Claude GitHub App on the repo from there. **Needed before Phase 0 ends**, because Vercel deploys from GitHub. Until then, commits are saved in this workspace only.
+1. ~~GitHub push is blocked~~ Fixed: pushing works.
 2. **This workspace can't reach Open Food Facts, USDA, or some docs sites** (network policy). Your real app on Vercel isn't affected. For Phase 1 testing I'll ask you (with an approval pop-up) to allow `world.openfoodfacts.org`, `search.openfoodfacts.org`, `api.nal.usda.gov` and `openfoodfacts.github.io` here. Until then I'll build against saved sample responses.
 3. **Open Food Facts details:** I'll confirm the current search endpoint and rate limits from their docs once that site is reachable, before writing the search route.
 4. **Accounts you'll create** (I'll walk you through each when we get there): Supabase and Vercel in Phase 0; a USDA key (api.data.gov) in Phase 1; an Anthropic API key in Phase 5. All free except Anthropic usage.

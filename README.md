@@ -1,0 +1,63 @@
+# Kalo
+
+A personal nutrition and fitness app that installs on an iPhone's Home Screen (a PWA). It does three things:
+
+1. **Log food fast:** barcode scan, search, AI photo/text estimates, quick add (calories, protein, carbs, fat).
+2. **Score each week:** Monday→Sunday, a 0–100 score with a letter grade against your goals.
+3. **Track progress:** weight trend, steps (from Apple Health via an iOS Shortcut), and a full gym log.
+
+- **Setting it up?** Read **[SETUP.md](SETUP.md)** (written for beginners).
+- **What's being built, and in what order:** [APP_BRIEF.md](APP_BRIEF.md) and [PLAN.md](PLAN.md).
+
+## Status
+
+| Stage | What | State |
+|---|---|---|
+| 0 | Foundation: design system, tab bar, PWA + offline shell, email-code login, install helper | ✅ done |
+| 1 | Food logging | next |
+| 2–6 | Goals & weekly score, progress, gym, AI, polish | planned |
+
+## Tech
+
+- **Next.js 16** (App Router, Turbopack, Cache Components) + **TypeScript** + **Tailwind CSS 4**
+- **Supabase** for login (email one-time code) and the database (Row Level Security on every table)
+- **Serwist** for the service worker. It's bundled by `scripts/build-sw.mjs` from `sw/sw.ts`, using Serwist's runtime caching rules for Next.js.
+- **Motion** for animations, **lucide-react** for icons
+- **Vitest** (logic) and **Playwright** (end-to-end, iPhone 15 emulation)
+- Hosted on **Vercel**
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Local dev server on http://localhost:3000 |
+| `npm run build` | Production build (also builds `public/sw.js`) |
+| `npm run typecheck` / `npm run lint` | Type check / lint |
+| `npm test` | Unit tests (Vitest) |
+| `npm run e2e:build` then `npm run test:e2e` | End-to-end tests. Builds two copies of the app: one with no Supabase keys, one pointed at a fake Supabase that the tests answer themselves. |
+| `npm run icons` | Regenerates the app icons from the SVG in `scripts/generate-icons.mjs` |
+
+## Project structure
+
+```
+app/
+  (app)/today|progress|gym|me   the four tabs (behind login)
+  login/                        email → 6-digit code
+  offline/                      shown by the service worker when offline and not cached
+  manifest.ts                   web app manifest
+components/
+  auth/      AuthProvider (session state)
+  nav/       AppShell (login gate), TabBar, AddSheet (the ＋ sheet)
+  pwa/       service worker registration, iPhone install instructions
+  ui/        Ring, Sheet, Card, PageHeader, EmptyState
+lib/         pure logic (+ *.test.ts next to it)
+sw/sw.ts     service worker source
+tests/e2e/   Playwright tests
+```
+
+## Notes
+
+- The app name lives in `lib/config.ts`.
+- Design tokens (colors per macro, surfaces, labels) live in `app/globals.css` under `@theme`.
+- Without Supabase keys the app still runs, and shows a "Setup not finished" notice.
+- E2E tests run in Chromium with iPhone 15 emulation (WebKit isn't available in the build environment). Always test real installs on an actual iPhone too.
