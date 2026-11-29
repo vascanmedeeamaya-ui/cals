@@ -1,15 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { friendlyAuthError, isCompleteCode, isValidEmail, normalizeCode } from "./messages";
+import { errorFromUrlHash, friendlyAuthError, isLongEnoughPassword, isValidEmail } from "./messages";
 
 describe("friendlyAuthError", () => {
-  it("explains rate limits", () => {
-    expect(friendlyAuthError({ code: "over_email_send_rate_limit", status: 429 })).toMatch(/wait a minute/);
+  it("explains a wrong email or password", () => {
+    expect(friendlyAuthError({ code: "invalid_credentials", message: "Invalid login credentials" })).toBe("Wrong email or password.");
   });
-  it("explains a wrong or expired code", () => {
-    expect(friendlyAuthError({ code: "otp_expired", message: "Token has expired or is invalid" })).toMatch(/didn't work/);
+  it("explains an existing account", () => {
+    expect(friendlyAuthError({ code: "user_already_exists" })).toMatch(/already has an account/);
+    expect(friendlyAuthError({ message: "User already registered" })).toMatch(/already has an account/);
+  });
+  it("explains a weak password", () => {
+    expect(friendlyAuthError({ code: "weak_password" })).toMatch(/at least 8/);
+  });
+  it("explains an unconfirmed email", () => {
+    expect(friendlyAuthError({ code: "email_not_confirmed" })).toMatch(/Confirm your email/);
   });
   it("explains disabled sign-ups", () => {
-    expect(friendlyAuthError({ code: "signup_disabled", message: "Signups not allowed for otp" })).toMatch(/doesn't have an account/);
+    expect(friendlyAuthError({ code: "signup_disabled", message: "Signups not allowed for this instance" })).toMatch(/turned off/);
+  });
+  it("explains an expired link", () => {
+    expect(friendlyAuthError({ code: "otp_expired", message: "Email link is invalid or has expired" })).toMatch(/expired/);
+  });
+  it("explains rate limits", () => {
+    expect(friendlyAuthError({ code: "over_request_rate_limit", status: 429 })).toMatch(/wait a minute/);
   });
   it("explains network failures", () => {
     expect(friendlyAuthError({ name: "AuthRetryableFetchError", status: 0, message: "Failed to fetch" })).toMatch(/connection/);
@@ -32,17 +45,22 @@ describe("isValidEmail", () => {
   });
 });
 
-describe("codes", () => {
-  it("keeps only digits (pasted codes often have spaces)", () => {
-    expect(normalizeCode(" 123 456 ")).toBe("123456");
-    expect(normalizeCode("12-34-56-78")).toBe("12345678");
+describe("isLongEnoughPassword", () => {
+  it("needs at least 8 characters", () => {
+    expect(isLongEnoughPassword("1234567")).toBe(false);
+    expect(isLongEnoughPassword("12345678")).toBe(true);
   });
-  it("caps the length at 10", () => {
-    expect(normalizeCode("1234567890123")).toBe("1234567890");
+});
+
+describe("errorFromUrlHash", () => {
+  it("reads an expired-link error", () => {
+    expect(errorFromUrlHash("#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired")).toEqual({
+      code: "otp_expired",
+      message: "Email link is invalid or has expired",
+    });
   });
-  it("needs 6 to 10 digits", () => {
-    expect(isCompleteCode("12345")).toBe(false);
-    expect(isCompleteCode("123456")).toBe(true);
-    expect(isCompleteCode("12345678")).toBe(true);
+  it("returns null for a normal link", () => {
+    expect(errorFromUrlHash("#access_token=abc&type=recovery")).toBeNull();
+    expect(errorFromUrlHash("")).toBeNull();
   });
 });

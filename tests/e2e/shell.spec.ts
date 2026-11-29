@@ -62,10 +62,11 @@ test("install instructions are hidden once installed (standalone mode)", async (
 
 test("login screen explains that setup isn't finished", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.getByRole("heading", { name: "Karori" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Karori", level: 1 })).toBeVisible();
   await expect(page.getByTestId("setup-help")).toBeVisible();
   await page.getByLabel("Email").fill("me@example.com");
-  await page.getByRole("button", { name: /send me a code/i }).click();
+  await page.getByLabel("Password", { exact: true }).fill("a-long-password");
+  await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByTestId("form-error")).toContainText("isn't connected");
 });
 

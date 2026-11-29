@@ -13,14 +13,14 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 
 | Stage | What | State |
 |---|---|---|
-| 0 | Foundation: design system, tab bar, PWA + offline shell, email-code login, install helper | ✅ done |
+| 0 | Foundation: design system, tab bar, PWA + offline shell, email + password login, install helper | ✅ done |
 | 1 | Food logging | next |
 | 2–6 | Goals & weekly score, progress, gym, AI, polish | planned |
 
 ## Tech
 
 - **Next.js 16** (App Router, Turbopack, Cache Components) + **TypeScript** + **Tailwind CSS 4**
-- **Supabase** for login (email one-time code) and the database (Row Level Security on every table)
+- **Supabase** for login (email + password, with a "forgot password" link) and the database (Row Level Security on every table)
 - **Serwist** for the service worker. It's bundled by `scripts/build-sw.mjs` from `sw/sw.ts`, using Serwist's runtime caching rules for Next.js.
 - **Motion** for animations, **lucide-react** for icons
 - **Vitest** (logic) and **Playwright** (end-to-end, iPhone 15 emulation)

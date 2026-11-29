@@ -1,88 +1,97 @@
 "use client";
 
-import { ArrowLeft, Mail, TriangleAlert } from "lucide-react";
+import { ArrowLeft, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Logo } from "@/components/brand/Logo";
 import { InstallHint } from "@/components/pwa/InstallHint";
-import { friendlyAuthError, isCompleteCode, isValidEmail, normalizeCode } from "@/lib/auth/messages";
+import { Field, FormError, FormNotice, LinkButton, PasswordField, PrimaryButton } from "@/components/ui/Form";
+import { friendlyAuthError, isLongEnoughPassword, isValidEmail, MIN_PASSWORD_LENGTH } from "@/lib/auth/messages";
 import { APP_NAME, APP_NAME_JP } from "@/lib/config";
-import { getSupabase } from "@/lib/supabase/client";
+import { getRecoverySupabase, getSupabase } from "@/lib/supabase/client";
 
-const RESEND_SECONDS = 60;
+type Mode = "login" | "signup" | "forgot";
+
+const TITLES: Record<Mode, string> = {
+  login: "Log in",
+  signup: "Create your account",
+  forgot: "Reset your password",
+};
 
 /**
- * Login with a one-time code sent by email (typed into the app).
- * Not a magic link: on iPhone, links open in Safari, which has separate storage
- * from the Home Screen app, so a link would log in the wrong place.
+ * Email + password login. On iPhone, the Passwords app can suggest a strong password
+ * when creating the account and fills it in afterwards.
  */
 export function LoginView() {
   const { status } = useAuth();
   const router = useRouter();
-  const [step, setStep] = useState<"email" | "code">("email");
+  const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
-  const codeInput = useRef<HTMLInputElement>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const configured = status !== "not-configured";
 
   useEffect(() => {
     if (status === "signed-in") router.replace("/today");
   }, [status, router]);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [cooldown]);
-
-  useEffect(() => {
-    if (step === "code") codeInput.current?.focus();
-  }, [step]);
-
-  async function sendCode(e?: FormEvent) {
-    e?.preventDefault();
+  const switchMode = (next: Mode) => {
+    setMode(next);
     setError(null);
-    const supabase = getSupabase();
-    if (!supabase) {
-      setError("The app isn't connected to its database yet. See SETUP.md.");
-      return;
+    setNotice(null);
+  };
+
+  /** Shared checks. Returns an error message, or null if OK to send. */
+  function check(needsPassword: boolean): string | null {
+    if (!configured) return "The app isn't connected to its database yet. See SETUP.md.";
+    if (!isValidEmail(email)) return "That email address doesn't look right.";
+    if (needsPassword && mode === "signup" && !isLongEnoughPassword(password)) {
+      return `Choose a longer password (at least ${MIN_PASSWORD_LENGTH} characters).`;
     }
-    if (!isValidEmail(email)) {
-      setError("That email address doesn't look right.");
-      return;
-    }
-    setBusy(true);
-    const { error: sendError } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { shouldCreateUser: true },
-    });
-    setBusy(false);
-    if (sendError) {
-      setError(friendlyAuthError(sendError));
-      return;
-    }
-    setCode("");
-    setStep("code");
-    setCooldown(RESEND_SECONDS);
+    if (needsPassword && password === "") return "Enter your password.";
+    return null;
   }
 
-  async function verify(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    const supabase = getSupabase();
-    if (!supabase || !isCompleteCode(code)) return;
-    setBusy(true);
-    const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
-    setBusy(false);
-    if (verifyError) {
-      setError(friendlyAuthError(verifyError));
+    setNotice(null);
+    const problem = check(mode !== "forgot");
+    if (problem) {
+      setError(problem);
       return;
     }
-    router.replace("/today");
+
+    setBusy(true);
+    try {
+      if (mode === "login") {
+        const { error: err } = await getSupabase()!.auth.signInWithPassword({ email: email.trim(), password });
+        if (err) return setError(friendlyAuthError(err));
+        router.replace("/today");
+      } else if (mode === "signup") {
+        const { data, error: err } = await getSupabase()!.auth.signUp({ email: email.trim(), password });
+        if (err) return setError(friendlyAuthError(err));
+        if (data.session) {
+          router.replace("/today");
+        } else {
+          // "Confirm email" is switched on in Supabase: an email with a link was sent.
+          setMode("login");
+          setNotice("Almost done: open the email we sent you and tap the link to confirm, then come back here and log in.");
+        }
+      } else {
+        const redirectTo = `${window.location.origin}/reset-password`;
+        const { error: err } = await getRecoverySupabase()!.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        if (err) return setError(friendlyAuthError(err));
+        setNotice(
+          "Check your email for a reset link. Open it, choose a new password, then come back to the app and log in. (Check spam if it doesn't arrive.)",
+        );
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -114,89 +123,60 @@ export function LoginView() {
           </p>
         )}
 
-        {step === "email" ? (
-          <form onSubmit={sendCode} className="space-y-3" noValidate>
-            <label htmlFor="email" className="block px-1 text-[13px] font-semibold uppercase tracking-wide text-label-2">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="h-13 w-full rounded-2xl bg-surface px-4 text-[17px] outline-none ring-1 ring-hairline placeholder:text-label-3 focus:ring-2 focus:ring-brand"
+        <form onSubmit={submit} className="space-y-4" noValidate>
+          {mode !== "login" && (
+            <button type="button" onClick={() => switchMode("login")} className="flex items-center gap-1 text-[15px] text-brand">
+              <ArrowLeft size={16} aria-hidden /> Back to log in
+            </button>
+          )}
+          <h2 className="font-serif text-[22px] font-semibold">{TITLES[mode]}</h2>
+
+          <Field
+            label="Email"
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete={mode === "signup" ? "email" : "username"}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="you@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+
+          {mode !== "forgot" && (
+            <PasswordField
+              label="Password"
+              id="password"
+              autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              placeholder={mode === "signup" ? `At least ${MIN_PASSWORD_LENGTH} characters` : ""}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
-            <ErrorText error={error} />
-            <button
-              type="submit"
-              disabled={busy || email.trim() === ""}
-              className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-on-accent active:opacity-80 disabled:opacity-40"
-            >
-              <Mail size={19} aria-hidden /> {busy ? "Sending…" : "Send me a code"}
-            </button>
-            <p className="px-1 text-center text-[13px] text-label-3">We&apos;ll email you a short code. No password needed.</p>
-          </form>
-        ) : (
-          <form onSubmit={verify} className="space-y-3" noValidate>
-            <button
-              type="button"
-              onClick={() => {
-                setStep("email");
-                setError(null);
-              }}
-              className="flex items-center gap-1 text-[15px] text-brand"
-            >
-              <ArrowLeft size={16} aria-hidden /> Use a different email
-            </button>
-            <p className="text-[15px] text-label-2">
-              We sent a code to <b className="text-label">{email.trim()}</b>. Enter it below.
+          )}
+
+          <FormError error={error} />
+          {notice && <FormNotice>{notice}</FormNotice>}
+
+          <PrimaryButton type="submit" disabled={busy}>
+            {busy ? "One moment…" : mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Send reset link"}
+          </PrimaryButton>
+
+          {mode === "login" && (
+            <div className="flex items-center justify-between px-1">
+              <LinkButton onClick={() => switchMode("signup")}>Create an account</LinkButton>
+              <LinkButton onClick={() => switchMode("forgot")}>Forgot password?</LinkButton>
+            </div>
+          )}
+          {mode === "signup" && (
+            <p className="px-1 text-center text-[13px] leading-snug text-label-3">
+              Tip: on iPhone, tap the password field and choose the suggested strong password. Your Passwords app will
+              remember it.
             </p>
-            <input
-              ref={codeInput}
-              id="code"
-              aria-label="Code from the email"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]*"
-              placeholder="123456"
-              value={code}
-              onChange={(e) => setCode(normalizeCode(e.target.value))}
-              className="tabular h-16 w-full rounded-2xl bg-surface px-4 text-center text-[28px] font-semibold tracking-[0.35em] outline-none ring-1 ring-hairline placeholder:text-label-3 focus:ring-2 focus:ring-brand"
-            />
-            <ErrorText error={error} />
-            <button
-              type="submit"
-              disabled={busy || !isCompleteCode(code)}
-              className="h-13 w-full rounded-2xl bg-brand text-[17px] font-semibold text-on-accent active:opacity-80 disabled:opacity-40"
-            >
-              {busy ? "Checking…" : "Log in"}
-            </button>
-            <button
-              type="button"
-              onClick={() => sendCode()}
-              disabled={busy || cooldown > 0}
-              className="h-11 w-full text-[15px] text-brand disabled:text-label-3"
-            >
-              {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
-            </button>
-          </form>
-        )}
+          )}
+        </form>
       </div>
     </main>
-  );
-}
-
-function ErrorText({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" data-testid="form-error" className="px-1 text-[15px] text-danger">
-      {error}
-    </p>
   );
 }

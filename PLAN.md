@@ -98,7 +98,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 
 ## 5. Screens
 
-- **Login** (email → 6-digit code), **Install helper** (shown in regular Safari), **Onboarding** (6 short steps → shows the calculated targets, which I can adjust).
+- **Login** (email + password, forgot-password link), **Install helper** (shown in regular Safari), **Onboarding** (6 short steps → shows the calculated targets, which I can adjust).
 - **Today:** date switcher (swipe between days), big calorie ring (remaining), P/C/F bars, meal sections with ＋, weekly score card, steps ring, gym chip, "Day complete" toggle, Monday cards (week recap + TDEE check-in).
 - **＋ sheet:** Scan · Search · AI photo · Describe meal · Quick add · Log weight · Start workout.
 - **Food:** search, scanner, portion sheet, quick add, custom food form (+ AI label scan), saved meals, AI review sheet.
@@ -110,7 +110,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 
 | # | Build | What you'll be able to do on your iPhone |
 |---|---|---|
-| **0** | Project setup, dark design system, tab bar, PWA (manifest, icon, service worker), login with email code, install helper, first Vercel deploy, SETUP.md steps 1–5 | Install Karori on your Home Screen, log in, tap through the empty tabs |
+| **0** | Project setup, dark design system, tab bar, PWA (manifest, icon, service worker), login with email + password, install helper, first Vercel deploy, SETUP.md steps 1–5 | Install Karori on your Home Screen, log in, tap through the empty tabs |
 | **1** | Food schema + RLS, OFF + USDA routes with caching, search, barcode scanner, "not found → add product", portion sheet, quick add, recents/favorites, copy meal, saved meals, custom foods, Today screen | Scan and search real foods and log your whole day |
 | **2** | Onboarding, targets (formula + overrides), goal history, day-complete toggle, weekly score + tests, weekly card, Monday recap, score history | See your rings fill against your targets and get a live weekly score |
 | **3** | Weight + trend, profile, steps (manual + Shortcut endpoint + tokens + guide), nutrition/steps charts | Weigh in, see your trend, and get steps automatically every night |
