@@ -42,7 +42,8 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 ```
 app/
   (app)/today|progress|gym|me   the four tabs (behind login)
-  login/                        email → 6-digit code
+  login/                        email + password (and forgot password)
+  reset-password/               where the "forgot password" email link lands
   offline/                      shown by the service worker when offline and not cached
   manifest.ts                   web app manifest
 components/

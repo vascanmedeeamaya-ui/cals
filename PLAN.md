@@ -50,7 +50,8 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
 
 ```
 app/
-  (auth)/login            email + 6-digit code
+  login/                  email + password, forgot password
+  reset-password/         where the reset email link lands
   (app)/today             home screen
   (app)/progress          weight · nutrition · steps · gym · scores
   (app)/gym               routines, active workout, history
