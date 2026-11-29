@@ -1,0 +1,204 @@
+/**
+ * A small in-memory stand-in for Supabase (login + the database REST API), so the
+ * end-to-end tests can run the real app without a real Supabase project.
+ * It mirrors what the migrations do: default meals, the "recent foods" trigger,
+ * one cached copy per Open Food Facts / USDA food.
+ */
+import type { Page, Route } from "@playwright/test";
+
+export const SUPABASE = "https://karori-e2e.supabase.co";
+export const EMAIL = "me@example.com";
+export const PASSWORD = "correct-horse-battery";
+
+type Row = Record<string, unknown>;
+export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items", Row[]>;
+
+function fakeJwt(payload: Record<string, unknown>): string {
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  return `${b64({ alg: "HS256", typ: "JWT" })}.${b64(payload)}.signature`;
+}
+
+const now = () => Math.floor(Date.now() / 1000);
+export const USER = {
+  id: "00000000-0000-4000-8000-000000000001",
+  aud: "authenticated",
+  role: "authenticated",
+  email: EMAIL,
+  app_metadata: { provider: "email" },
+  user_metadata: {},
+  created_at: new Date().toISOString(),
+};
+const session = () => ({
+  access_token: fakeJwt({ sub: USER.id, email: EMAIL, exp: now() + 3600, aud: "authenticated", role: "authenticated" }),
+  token_type: "bearer",
+  expires_in: 3600,
+  expires_at: now() + 3600,
+  refresh_token: "fake-refresh-token",
+  user: USER,
+});
+
+let idCounter = 0;
+const uuid = () => `00000000-0000-4000-9000-${String(++idCounter).padStart(12, "0")}`;
+
+/** Parses a PostgREST filter like "eq.2026-11-29", "in.(a,b)", "not.is.null", "ilike.%oat%". */
+function matches(value: unknown, filter: string): boolean {
+  if (filter.startsWith("not.")) return !matches(value, filter.slice(4));
+  const dot = filter.indexOf(".");
+  const op = filter.slice(0, dot);
+  const arg = filter.slice(dot + 1);
+  switch (op) {
+    case "eq":
+      return String(value) === arg;
+    case "neq":
+      return String(value) !== arg;
+    case "is":
+      return arg === "null" ? value == null : String(value) === arg;
+    case "in":
+      return arg
+        .replace(/^\(|\)$/g, "")
+        .split(",")
+        .map((v) => v.replace(/^"|"$/g, ""))
+        .includes(String(value));
+    case "ilike": {
+      const re = new RegExp(`^${arg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/%/g, ".*")}$`, "i");
+      return value != null && re.test(String(value));
+    }
+    default:
+      throw new Error(`fake supabase: unsupported filter ${filter}`);
+  }
+}
+
+function applyQuery(rows: Row[], params: URLSearchParams): Row[] {
+  let out = rows.filter((row) => {
+    for (const [key, val] of params) {
+      if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(key)) continue;
+      if (key === "or") {
+        const parts = val.replace(/^\(|\)$/g, "").split(",");
+        if (!parts.some((p) => { const i = p.indexOf("."); return matches(row[p.slice(0, i)], p.slice(i + 1)); })) return false;
+        continue;
+      }
+      if (!matches(row[key], val)) return false;
+    }
+    return true;
+  });
+  const order = params.get("order");
+  if (order) {
+    const [col, dir = "asc", nulls] = order.split(",")[0].split(".");
+    out = [...out].sort((a, b) => {
+      const av = a[col] as string | number | null;
+      const bv = b[col] as string | number | null;
+      if (av == null && bv == null) return 0;
+      if (av == null) return nulls === "nullsfirst" ? -1 : 1;
+      if (bv == null) return nulls === "nullsfirst" ? 1 : -1;
+      const c = av < bv ? -1 : av > bv ? 1 : 0;
+      return dir === "desc" ? -c : c;
+    });
+  }
+  const limit = params.get("limit");
+  if (limit) out = out.slice(0, Number(limit));
+  return out;
+}
+
+const DEFAULTS: Record<string, Row> = {
+  foods: { is_favorite: false, use_count: 0, last_used_at: null, last_amount: null, last_unit: null, copied_from_id: null, portions: [], protein_100: 0, carbs_100: 0, fat_100: 0 },
+  log_entries: { is_ai_estimate: false, protein_g: 0, carbs_g: 0, fat_g: 0 },
+};
+
+export interface Fake {
+  tables: Tables;
+  calls: { rest: string[] };
+}
+
+export async function fakeSupabase(page: Page): Promise<Fake> {
+  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [] };
+  const fake: Fake = { tables, calls: { rest: [] } };
+
+  await page.context().route(`${SUPABASE}/**`, async (route: Route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const headers = { "access-control-allow-origin": "*", "access-control-expose-headers": "*" };
+    const json = (status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body), headers });
+
+    if (req.method() === "OPTIONS") {
+      return route.fulfill({ status: 204, headers: { ...headers, "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS" } });
+    }
+
+    // ── auth ──
+    if (url.pathname === "/auth/v1/token") {
+      const body = req.postDataJSON();
+      if (body.email !== EMAIL || body.password !== PASSWORD) return json(400, { error_code: "invalid_credentials", msg: "Invalid login credentials" });
+      return json(200, session());
+    }
+    if (url.pathname === "/auth/v1/user") return json(200, USER);
+    if (url.pathname === "/auth/v1/logout") return route.fulfill({ status: 204, headers });
+
+    // ── database ──
+    if (url.pathname === "/rest/v1/rpc/ensure_meal_slots") {
+      if (tables.meal_slots.length === 0) {
+        ["Breakfast", "Lunch", "Dinner", "Snacks"].forEach((name, i) => tables.meal_slots.push({ id: `slot-${name.toLowerCase()}`, user_id: USER.id, name, sort_order: i, created_at: new Date().toISOString() }));
+      }
+      return json(200, tables.meal_slots);
+    }
+    const table = url.pathname.replace("/rest/v1/", "") as keyof Tables;
+    if (!(table in tables)) return json(404, { message: `fake supabase: no table ${table}` });
+    fake.calls.rest.push(`${req.method()} ${table}?${url.searchParams}`);
+    const single = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
+    const respond = (rows: Row[], status = 200) => json(status, single ? rows[0] ?? null : rows);
+
+    if (req.method() === "GET") return respond(applyQuery(tables[table], url.searchParams));
+
+    if (req.method() === "POST") {
+      const body = req.postDataJSON();
+      const incoming: Row[] = Array.isArray(body) ? body : [body];
+      const upsert = url.searchParams.get("on_conflict") === "id";
+      const saved: Row[] = [];
+      for (const raw of incoming) {
+        const row: Row = { ...DEFAULTS[table], id: uuid(), user_id: USER.id, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...raw };
+        if (table === "foods" && (row.source === "off" || row.source === "usda") && tables.foods.some((f) => f.source === row.source && f.external_id === row.external_id)) {
+          return json(409, { code: "23505", message: "duplicate key value violates unique constraint" });
+        }
+        const existing = tables[table].findIndex((r) => r.id === row.id);
+        if (existing >= 0) {
+          if (!upsert) return json(409, { code: "23505", message: "duplicate id" });
+          tables[table][existing] = { ...tables[table][existing], ...row };
+        } else {
+          tables[table].push(row);
+          // Like the database trigger: logging a food bumps it up "Recent".
+          if (table === "log_entries" && row.food_id) {
+            const food = tables.foods.find((f) => f.id === row.food_id);
+            if (food) Object.assign(food, { use_count: Number(food.use_count) + 1, last_used_at: new Date().toISOString(), last_amount: row.amount, last_unit: row.unit });
+          }
+        }
+        saved.push(row);
+      }
+      return respond(saved, 201);
+    }
+
+    if (req.method() === "PATCH") {
+      const patch = req.postDataJSON();
+      const hit = applyQuery(tables[table], url.searchParams);
+      hit.forEach((r) => Object.assign(r, patch, { updated_at: new Date().toISOString() }));
+      return respond(hit);
+    }
+
+    if (req.method() === "DELETE") {
+      const hit = applyQuery(tables[table], url.searchParams);
+      tables[table] = tables[table].filter((r) => !hit.includes(r));
+      if (table === "saved_meals") tables.saved_meal_items = tables.saved_meal_items.filter((i) => !hit.some((m) => m.id === i.saved_meal_id));
+      return respond(hit);
+    }
+
+    return json(405, { message: "fake supabase: method not supported" });
+  });
+
+  return fake;
+}
+
+/** Logs in through the real login screen. */
+export async function login(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await page.waitForURL(/\/today$/);
+}

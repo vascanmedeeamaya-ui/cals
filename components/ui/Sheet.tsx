@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { useEffect, useId, type ReactNode } from "react";
 import { Jp } from "./Jp";
 
@@ -11,11 +11,18 @@ interface SheetProps {
   /** Optional Japanese word shown beside the title. */
   jp?: string;
   children: ReactNode;
+  /** Shown on the right of the title row. */
+  headerRight?: ReactNode;
+  testId?: string;
 }
 
-/** iOS-style bottom sheet: slides up, drag down or tap outside to close. */
-export function Sheet({ open, onClose, title, jp, children }: SheetProps) {
+/**
+ * iOS-style bottom sheet: slides up; drag the handle down or tap outside to close.
+ * (Only the handle/title area drags, so typing and scrolling inside work normally.)
+ */
+export function Sheet({ open, onClose, title, jp, children, headerRight, testId }: SheetProps) {
   const titleId = useId();
+  const drag = useDragControls();
 
   useEffect(() => {
     if (!open) return;
@@ -34,7 +41,7 @@ export function Sheet({ open, onClose, title, jp, children }: SheetProps) {
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50">
+        <div className="fixed inset-0 z-[60]">
           <motion.button
             type="button"
             aria-label="Close"
@@ -48,28 +55,34 @@ export function Sheet({ open, onClose, title, jp, children }: SheetProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="absolute inset-x-0 bottom-0 mx-auto max-w-lg rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline"
+            data-testid={testId}
+            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92dvh] max-w-lg flex-col rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
             transition={{ type: "spring", stiffness: 420, damping: 38 }}
             drag="y"
+            dragControls={drag}
+            dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.7 }}
             onDragEnd={(_, info) => {
               if (info.offset.y > 110 || info.velocity.y > 600) onClose();
             }}
           >
-            <div className="flex justify-center pt-2.5" aria-hidden>
-              <div className="h-1.5 w-10 rounded-full bg-surface-3" />
+            <div className="shrink-0 touch-none" onPointerDown={(e) => drag.start(e)}>
+              <div className="flex justify-center pt-2.5" aria-hidden>
+                <div className="h-1.5 w-10 rounded-full bg-surface-3" />
+              </div>
+              <div className="flex items-center gap-2 px-5 pb-2 pt-3">
+                <h2 id={titleId} className="min-w-0 flex-1 truncate font-serif text-[21px] font-semibold">
+                  {title}
+                  {jp && <Jp className="ml-2">{jp}</Jp>}
+                </h2>
+                {headerRight}
+              </div>
             </div>
-            <div className="flex items-baseline gap-2 px-5 pb-2 pt-3">
-              <h2 id={titleId} className="font-serif text-[21px] font-semibold">
-                {title}
-              </h2>
-              {jp && <Jp>{jp}</Jp>}
-            </div>
-            <div className="px-4 pb-4">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
           </motion.div>
         </div>
       )}

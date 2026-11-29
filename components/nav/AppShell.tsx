@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { LogProvider } from "@/components/food/LogProvider";
 import { AddSheet } from "./AddSheet";
 import { TabBar } from "./TabBar";
 
@@ -34,12 +35,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (status === "loading" || mustLogin) return <Splash />;
 
   return (
-    <>
+    <LogProvider>
       <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
       {status === "not-configured" && <SetupPill />}
       <TabBar onAdd={() => setAddOpen(true)} />
       <AddSheet open={addOpen} onClose={closeAdd} />
-    </>
+    </LogProvider>
   );
 }
 

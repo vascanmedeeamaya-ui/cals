@@ -11,32 +11,42 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { useLog } from "@/components/food/LogProvider";
 import { Sheet } from "@/components/ui/Sheet";
+import { cn } from "@/lib/cn";
 
 interface Action {
   id: string;
   label: string;
   icon: LucideIcon;
   color: string;
-  /** Build stage the action arrives in (shown as a "soon" chip until then). */
-  stage: number;
+  /** What it opens. Actions without one aren't built yet and show their stage. */
+  mode?: "search" | "scan" | "quick";
+  stage?: number;
 }
 
 const PRIMARY: Action[] = [
-  { id: "scan", label: "Scan", icon: ScanBarcode, color: "var(--color-kcal)", stage: 1 },
-  { id: "search", label: "Search", icon: Search, color: "var(--color-steps)", stage: 1 },
+  { id: "scan", label: "Scan", icon: ScanBarcode, color: "var(--color-kcal)", mode: "scan" },
+  { id: "search", label: "Search", icon: Search, color: "var(--color-steps)", mode: "search" },
   { id: "photo", label: "AI photo", icon: Camera, color: "var(--color-protein)", stage: 5 },
 ];
 
 const SECONDARY: Action[] = [
+  { id: "quick", label: "Quick add calories", icon: Zap, color: "var(--color-carbs)", mode: "quick" },
   { id: "describe", label: "Describe a meal (AI)", icon: MessageSquareText, color: "var(--color-fat)", stage: 5 },
-  { id: "quick", label: "Quick add calories", icon: Zap, color: "var(--color-carbs)", stage: 1 },
   { id: "weight", label: "Log weight", icon: Scale, color: "var(--color-steps)", stage: 3 },
   { id: "workout", label: "Start workout", icon: Dumbbell, color: "var(--color-gym)", stage: 4 },
 ];
 
-/** The big ＋ button's quick-action sheet. Actions light up as each build stage lands. */
+/** The big ＋ button's quick-action sheet. */
 export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { openAdd } = useLog();
+  const run = (a: Action) => {
+    if (!a.mode) return;
+    onClose();
+    openAdd({ mode: a.mode });
+  };
+
   return (
     <Sheet open={open} onClose={onClose} title="Add" jp="追加">
       <div className="grid grid-cols-3 gap-3">
@@ -44,13 +54,14 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
           <button
             key={a.id}
             type="button"
-            disabled
+            disabled={!a.mode}
+            onClick={() => run(a)}
             data-testid={`add-${a.id}`}
-            className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-surface-2 disabled:opacity-60"
+            className="relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-surface-2 active:bg-surface-3 disabled:opacity-60"
           >
             <a.icon size={30} color={a.color} aria-hidden />
             <span className="text-[15px] font-semibold">{a.label}</span>
-            <SoonChip stage={a.stage} className="absolute right-1.5 top-1.5" />
+            {a.stage && <SoonChip stage={a.stage} className="absolute right-1.5 top-1.5" />}
           </button>
         ))}
       </div>
@@ -59,13 +70,14 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
           <li key={a.id}>
             <button
               type="button"
-              disabled
+              disabled={!a.mode}
+              onClick={() => run(a)}
               data-testid={`add-${a.id}`}
-              className="flex h-14 w-full items-center gap-3 px-4 text-left disabled:opacity-60"
+              className={cn("flex h-14 w-full items-center gap-3 px-4 text-left disabled:opacity-60", a.mode && "active:bg-surface-3")}
             >
               <a.icon size={22} color={a.color} aria-hidden />
               <span className="flex-1 text-[17px]">{a.label}</span>
-              <SoonChip stage={a.stage} />
+              {a.stage && <SoonChip stage={a.stage} />}
               <ChevronRight size={18} className="text-label-3" aria-hidden />
             </button>
           </li>
@@ -76,9 +88,5 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
 }
 
 function SoonChip({ stage, className = "" }: { stage: number; className?: string }) {
-  return (
-    <span className={`rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-label-2 ${className}`}>
-      Stage {stage}
-    </span>
-  );
+  return <span className={`rounded-full bg-surface-3 px-2 py-0.5 text-[11px] font-semibold text-label-2 ${className}`}>Stage {stage}</span>;
 }

@@ -45,6 +45,7 @@ next-env.d.ts
 # generated service worker (built by scripts/build-sw.mjs)
 /public/sw.js
 /public/sw.js.map
+/public/zxing/
 
 # playwright
 /test-results/

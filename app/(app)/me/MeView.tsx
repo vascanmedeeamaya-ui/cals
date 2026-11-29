@@ -26,7 +26,7 @@ export function MeView() {
       <PageHeader title="Me" kanji="私" />
       <div className="space-y-6">
         <Group title="Account" jp="アカウント">
-          <Row label="Signed in as" value={user?.email ?? (configured ? "—" : "Not signed in")} />
+          <Row label="Signed in" value={user?.email ?? (configured ? "—" : "Not signed in")} />
           <Row
             label="Database"
             value={
@@ -92,8 +92,8 @@ function Group({ title, jp, children }: { title: string; jp?: string; children: 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex min-h-12 items-center justify-between gap-4 px-4 py-3 text-[17px]">
-      <span>{label}</span>
-      <span className="truncate text-right text-label-2">{value}</span>
+      <span className="shrink-0 whitespace-nowrap">{label}</span>
+      <span className="min-w-0 truncate text-right text-label-2">{value}</span>
     </div>
   );
 }
