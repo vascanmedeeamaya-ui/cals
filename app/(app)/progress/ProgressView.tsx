@@ -20,7 +20,7 @@ export function ProgressView() {
 
   return (
     <>
-      <PageHeader title="Progress" />
+      <PageHeader title="Progress" kanji="記録" />
       <div role="tablist" aria-label="Progress sections" className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-surface p-1 [scrollbar-width:none]">
         {SEGMENTS.map((s) => (
           <button

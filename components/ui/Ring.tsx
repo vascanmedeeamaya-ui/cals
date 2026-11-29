@@ -29,7 +29,7 @@ export function Ring({ progress, size = 200, stroke = 20, color, label, children
         aria-label={label}
         className="-rotate-90"
       >
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeOpacity={0.18} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeOpacity={0.14} strokeWidth={stroke} />
         {p > 0 && (
           <motion.circle
             cx={size / 2}

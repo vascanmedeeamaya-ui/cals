@@ -26,16 +26,16 @@ export function TodayView() {
 
   return (
     <>
-      <PageHeader title="Today" eyebrow={dateLabel} />
+      <PageHeader title="Today" kanji="今日" eyebrow={dateLabel} />
 
       <div className="space-y-4">
         <InstallHint variant="banner" />
 
         <Card className="flex flex-col items-center pb-5 pt-6">
-          <Ring progress={0} size={208} stroke={22} color="var(--color-kcal)" label="Calories: no target set yet">
+          <Ring progress={0} size={204} stroke={14} color="var(--color-kcal)" label="Calories: no target set yet">
             <div>
-              <p className="tabular text-[40px] font-bold leading-none">—</p>
-              <p className="mt-1 text-[15px] text-label-2">kcal left</p>
+              <p className="tabular font-serif text-[42px] font-medium leading-none">—</p>
+              <p className="mt-2 text-[13px] uppercase tracking-[0.16em] text-label-2">kcal left</p>
             </div>
           </Ring>
           <div className="mt-6 grid w-full grid-cols-3 gap-3">
@@ -47,7 +47,7 @@ export function TodayView() {
                   </span>
                   <span className="tabular text-label-2">0 g</span>
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${m.color} 18%, transparent)` }}>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${m.color} 18%, transparent)` }}>
                   <div className="h-full w-0 rounded-full" style={{ background: m.color }} />
                 </div>
               </div>
@@ -58,7 +58,7 @@ export function TodayView() {
 
         <div className="grid grid-cols-2 gap-3">
           <Card className="flex items-center gap-3">
-            <Ring progress={0} size={44} stroke={7} color="var(--color-steps)" label="Steps: none yet" />
+            <Ring progress={0} size={44} stroke={5} color="var(--color-steps)" label="Steps: none yet" />
             <div>
               <p className="flex items-center gap-1 text-[13px] font-semibold text-steps">
                 <Footprints size={14} aria-hidden /> Steps
@@ -82,7 +82,7 @@ export function TodayView() {
             <Card key={meal} className="py-3.5">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-[17px] font-semibold">{meal}</h2>
+                  <h2 className="font-serif text-[18px] font-medium">{meal}</h2>
                   <p className="text-[13px] text-label-3">Nothing logged yet</p>
                 </div>
                 <button

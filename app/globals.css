@@ -1,33 +1,46 @@
 @import "tailwindcss";
 
 /*
- * Kalo design tokens. Dark, iOS-style.
+ * Kalo design tokens: a calm, Japanese-inspired dark theme.
+ *
+ * Surfaces are warm charcoal (not pure black) and text is unbleached
+ * off-white (kinari). The accents are muted traditional Japanese colors:
+ *   sakura-nezumi (dusty rose) · hanada-nezumi (dusty blue) · suna (sand beige)
+ *   fuji-nezumi (lavender gray) · seiji (celadon) · kaki (soft persimmon)
  * Every macro has ONE color used everywhere (rings, bars, chips, charts).
  */
 @theme {
-  --color-bg: #000000;
-  --color-surface: #1c1c1e;
-  --color-surface-2: #2c2c2e;
-  --color-surface-3: #3a3a3c;
-  --color-separator: rgb(84 84 88 / 0.6);
+  --color-bg: #252422;
+  --color-surface: #2e2d2a;
+  --color-surface-2: #383632;
+  --color-surface-3: #46433e;
+  --color-separator: rgb(226 214 196 / 0.09);
+  --color-hairline: rgb(226 214 196 / 0.07);
 
-  --color-label: #ffffff;
-  --color-label-2: rgb(235 235 245 / 0.62);
-  --color-label-3: rgb(235 235 245 / 0.32);
+  --color-label: #ece6dc;
+  --color-label-2: rgb(236 230 220 / 0.6);
+  --color-label-3: rgb(236 230 220 / 0.34);
 
-  --color-brand: #30d158;
-  --color-kcal: #30d158;
-  --color-protein: #ff375f;
-  --color-carbs: #ffd60a;
-  --color-fat: #bf5af2;
-  --color-steps: #64d2ff;
-  --color-gym: #ff9f0a;
-  --color-danger: #ff453a;
+  --color-brand: #d9a9a2; /* sakura-nezumi */
+  --color-on-accent: #2a2522; /* text on accent-colored buttons */
+  --color-kcal: #d9a9a2; /* sakura-nezumi: dusty rose */
+  --color-protein: #8fa8be; /* hanada-nezumi: dusty blue */
+  --color-carbs: #d3c09c; /* suna: sand beige */
+  --color-fat: #a99cbb; /* fuji-nezumi: lavender gray */
+  --color-steps: #93b3a6; /* seiji: celadon */
+  --color-gym: #c99c7b; /* kaki: soft persimmon */
+  --color-danger: #d0806f; /* muted vermilion */
+  --color-warn: #d8bd85; /* ochre */
+  --color-warn-bg: #3a3328;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
+  /* Headings: New York on iPhone (an elegant serif), with fallbacks. */
+  --font-serif: ui-serif, "New York", "Iowan Old Style", "Hiragino Mincho ProN", Georgia, serif;
+  /* Small kanji accents: Hiragino Mincho on iPhone. */
+  --font-mincho: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
 
-  --radius-card: 1.25rem;
+  --radius-card: 1.125rem;
 }
 
 @layer base {
@@ -41,10 +54,17 @@
 
   body {
     min-height: 100dvh;
-    background: var(--color-bg);
+    /* A barely-visible paper grain (washi), so the charcoal doesn't feel flat. */
+    background-color: var(--color-bg);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.93 0 0 0 0 0.9 0 0 0 0 0.85 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
+  }
+
+  h1,
+  h2 {
+    letter-spacing: 0.005em;
   }
 
   /* iOS zooms into inputs smaller than 16px — never let that happen. */
@@ -81,6 +101,11 @@
 
 @utility tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Small kanji accents, set in a Mincho (Japanese serif) font. */
+@utility kanji {
+  font-family: var(--font-mincho);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -59,7 +59,7 @@ function SetupPill() {
     <Link
       href="/me"
       data-testid="setup-pill"
-      className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+66px)] z-30 mx-auto flex w-fit items-center gap-2 rounded-full bg-[#3a2a05] px-4 py-2 text-[13px] font-semibold text-[#ffd60a] ring-1 ring-[#ffd60a]/30"
+      className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+66px)] z-30 mx-auto flex w-fit items-center gap-2 rounded-full bg-warn-bg/95 px-4 py-2 text-[13px] font-medium text-warn ring-1 ring-warn/25 backdrop-blur"
     >
       <TriangleAlert size={15} aria-hidden />
       Setup not finished: nothing is saved yet

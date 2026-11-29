@@ -41,7 +41,7 @@ export function InstallHint({ variant = "card" }: { variant?: "card" | "banner" 
     <section
       aria-label={`Install ${APP_NAME}`}
       data-testid="install-hint"
-      className="relative rounded-[var(--radius-card)] bg-surface p-4 ring-1 ring-white/5"
+      className="relative rounded-[var(--radius-card)] bg-surface p-4 ring-1 ring-hairline"
     >
       {variant === "banner" && (
         <button
@@ -54,7 +54,7 @@ export function InstallHint({ variant = "card" }: { variant?: "card" | "banner" 
         </button>
       )}
       <div className="flex items-center gap-3 pr-8">
-        <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="rounded-[10px]" priority />
+        <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="rounded-[10px]" priority unoptimized />
         <div>
           <h2 className="text-[17px] font-semibold leading-tight">Install {APP_NAME} on your iPhone</h2>
           <p className="text-[13px] text-label-2">It opens full-screen, like a real app.</p>
@@ -64,7 +64,7 @@ export function InstallHint({ variant = "card" }: { variant?: "card" | "banner" 
         <li className="flex items-center gap-3">
           <Step n={1} />
           <span>
-            Tap <Share size={17} className="mx-0.5 inline -translate-y-0.5 text-[#0a84ff]" aria-label="Share" /> in Safari&apos;s
+            Tap <Share size={17} className="mx-0.5 inline -translate-y-0.5 text-protein" aria-label="Share" /> in Safari&apos;s
             toolbar
           </span>
         </li>

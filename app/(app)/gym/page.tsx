@@ -8,13 +8,13 @@ export const metadata: Metadata = { title: "Gym" };
 export default function GymPage() {
   return (
     <>
-      <PageHeader title="Gym" />
+      <PageHeader title="Gym" kanji="稽古" />
       <EmptyState
         icon={Dumbbell}
         color="var(--color-gym)"
         title="Your training log"
         footer={
-          <button type="button" disabled className="h-12 rounded-full bg-gym px-8 text-[17px] font-semibold text-black disabled:opacity-50">
+          <button type="button" disabled className="h-12 rounded-full bg-gym px-8 text-[17px] font-semibold text-on-accent disabled:opacity-50">
             Start workout
           </button>
         }

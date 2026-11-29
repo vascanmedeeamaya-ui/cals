@@ -58,6 +58,6 @@ tests/e2e/   Playwright tests
 ## Notes
 
 - The app name lives in `lib/config.ts`.
-- Design tokens (colors per macro, surfaces, labels) live in `app/globals.css` under `@theme`.
+- **Design:** a calm, Japanese-inspired dark theme. It uses warm charcoal surfaces (not pure black), off-white text, muted traditional colors (dusty rose, dusty blue, sand, lavender gray, celadon, soft persimmon), serif headings and small vertical kanji accents. All tokens live in `app/globals.css` under `@theme`. To drop the kanji, remove the `kanji` props on `PageHeader`.
 - Without Supabase keys the app still runs, and shows a "Setup not finished" notice.
 - E2E tests run in Chromium with iPhone 15 emulation (WebKit isn't available in the build environment). Always test real installs on an actual iPhone too.

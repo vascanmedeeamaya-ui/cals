@@ -1,3 +1,4 @@
+import { WifiOff } from "lucide-react";
 import type { Metadata } from "next";
 import { RetryButton } from "./RetryButton";
 
@@ -8,10 +9,10 @@ export default function OfflinePage() {
   return (
     <main className="grid min-h-dvh place-items-center px-8 text-center">
       <div>
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-surface-2 text-3xl" aria-hidden>
-          📡
+        <div className="mx-auto grid size-16 place-items-center rounded-full bg-protein/15">
+          <WifiOff size={28} strokeWidth={1.6} className="text-protein" aria-hidden />
         </div>
-        <h1 className="mt-5 text-[24px] font-bold">You&apos;re offline</h1>
+        <h1 className="mt-5 font-serif text-[26px] font-semibold">You&apos;re offline</h1>
         <p className="mt-2 text-[15px] text-label-2">
           This page hasn&apos;t been saved on your phone yet. Pages you&apos;ve opened before still work without signal.
         </p>

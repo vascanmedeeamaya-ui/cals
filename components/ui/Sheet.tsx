@@ -45,7 +45,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="absolute inset-x-0 bottom-0 mx-auto max-w-lg rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-white/5"
+            className="absolute inset-x-0 bottom-0 mx-auto max-w-lg rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -60,7 +60,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             <div className="flex justify-center pt-2.5" aria-hidden>
               <div className="h-1.5 w-10 rounded-full bg-surface-3" />
             </div>
-            <h2 id={titleId} className="px-5 pb-2 pt-3 text-[20px] font-bold">
+            <h2 id={titleId} className="px-5 pb-2 pt-3 font-serif text-[21px] font-semibold">
               {title}
             </h2>
             <div className="px-4 pb-4">{children}</div>

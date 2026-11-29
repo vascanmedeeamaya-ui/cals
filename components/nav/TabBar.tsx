@@ -20,7 +20,7 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-black/75 pb-safe backdrop-blur-xl backdrop-saturate-150"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-separator bg-bg/85 pb-safe backdrop-blur-xl"
     >
       <ul className="mx-auto grid h-[58px] max-w-lg grid-cols-5 items-center">
         {TABS.map((tab) => {
@@ -33,9 +33,9 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
                   aria-label="Add"
                   aria-haspopup="dialog"
                   whileTap={{ scale: 0.9 }}
-                  className="grid size-[50px] -translate-y-1 place-items-center rounded-full bg-brand text-black shadow-[0_6px_24px_rgba(48,209,88,0.35)]"
+                  className="grid size-[48px] -translate-y-1 place-items-center rounded-[15px] bg-brand text-on-accent shadow-[0_6px_20px_rgba(217,169,162,0.2)]"
                 >
-                  <Plus size={28} strokeWidth={2.6} />
+                  <Plus size={26} strokeWidth={2.2} />
                 </motion.button>
               </li>
             );
@@ -52,7 +52,7 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
                   active ? "text-brand" : "text-label-2",
                 )}
               >
-                <Icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden />
+                <Icon size={23} strokeWidth={active ? 2 : 1.6} aria-hidden />
                 {tab.label}
               </Link>
             </li>

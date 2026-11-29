@@ -88,8 +88,8 @@ export function LoginView() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col px-6 pb-safe pt-[calc(env(safe-area-inset-top)+3rem)]">
       <div className="flex flex-col items-center text-center">
-        <Image src="/icons/icon-192.png" alt="" width={84} height={84} className="rounded-[20px] shadow-lg" priority />
-        <h1 className="mt-5 text-[34px] font-bold tracking-tight">{APP_NAME}</h1>
+        <Image src="/icons/icon-192.png" alt="" width={84} height={84} className="rounded-[20px] shadow-lg" priority unoptimized />
+        <h1 className="mt-5 font-serif text-[36px] font-semibold">{APP_NAME}</h1>
         <p className="mt-1 text-[17px] text-label-2">Log food fast. Score your week.</p>
       </div>
 
@@ -97,7 +97,7 @@ export function LoginView() {
         <InstallHint variant="card" />
 
         {!configured && (
-          <p className="flex gap-2 rounded-2xl bg-[#3a2a05] p-4 text-[15px] leading-snug text-[#ffe58a] ring-1 ring-[#ffd60a]/25" data-testid="setup-help">
+          <p className="flex gap-2 rounded-2xl bg-warn-bg p-4 text-[15px] leading-snug text-warn ring-1 ring-warn/20" data-testid="setup-help">
             <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               Setup not finished: the app isn&apos;t connected to its database yet, so logging in won&apos;t work. Follow
@@ -122,13 +122,13 @@ export function LoginView() {
               placeholder="you@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="h-13 w-full rounded-2xl bg-surface px-4 text-[17px] outline-none ring-1 ring-white/5 placeholder:text-label-3 focus:ring-2 focus:ring-brand"
+              className="h-13 w-full rounded-2xl bg-surface px-4 text-[17px] outline-none ring-1 ring-hairline placeholder:text-label-3 focus:ring-2 focus:ring-brand"
             />
             <ErrorText error={error} />
             <button
               type="submit"
               disabled={busy || email.trim() === ""}
-              className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-black active:opacity-80 disabled:opacity-40"
+              className="flex h-13 w-full items-center justify-center gap-2 rounded-2xl bg-brand text-[17px] font-semibold text-on-accent active:opacity-80 disabled:opacity-40"
             >
               <Mail size={19} aria-hidden /> {busy ? "Sending…" : "Send me a code"}
             </button>
@@ -159,13 +159,13 @@ export function LoginView() {
               placeholder="123456"
               value={code}
               onChange={(e) => setCode(normalizeCode(e.target.value))}
-              className="tabular h-16 w-full rounded-2xl bg-surface px-4 text-center text-[28px] font-semibold tracking-[0.35em] outline-none ring-1 ring-white/5 placeholder:text-label-3 focus:ring-2 focus:ring-brand"
+              className="tabular h-16 w-full rounded-2xl bg-surface px-4 text-center text-[28px] font-semibold tracking-[0.35em] outline-none ring-1 ring-hairline placeholder:text-label-3 focus:ring-2 focus:ring-brand"
             />
             <ErrorText error={error} />
             <button
               type="submit"
               disabled={busy || !isCompleteCode(code)}
-              className="h-13 w-full rounded-2xl bg-brand text-[17px] font-semibold text-black active:opacity-80 disabled:opacity-40"
+              className="h-13 w-full rounded-2xl bg-brand text-[17px] font-semibold text-on-accent active:opacity-80 disabled:opacity-40"
             >
               {busy ? "Checking…" : "Log in"}
             </button>

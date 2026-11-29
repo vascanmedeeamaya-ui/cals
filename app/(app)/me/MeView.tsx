@@ -22,7 +22,7 @@ export function MeView() {
 
   return (
     <>
-      <PageHeader title="Me" />
+      <PageHeader title="Me" kanji="私" />
       <div className="space-y-6">
         <Group title="Account">
           <Row label="Signed in as" value={user?.email ?? (configured ? "—" : "Not signed in")} />
@@ -30,11 +30,11 @@ export function MeView() {
             label="Database"
             value={
               configured ? (
-                <span className="flex items-center gap-1.5 text-brand">
+                <span className="flex items-center gap-1.5 text-steps">
                   <CircleCheck size={16} aria-hidden /> Connected
                 </span>
               ) : (
-                <span className="flex items-center gap-1.5 text-carbs">
+                <span className="flex items-center gap-1.5 text-warn">
                   <TriangleAlert size={16} aria-hidden /> Not connected
                 </span>
               )
@@ -43,7 +43,7 @@ export function MeView() {
         </Group>
 
         {!configured && (
-          <p className="rounded-2xl bg-[#3a2a05] p-4 text-[15px] leading-snug text-[#ffe58a] ring-1 ring-[#ffd60a]/25" data-testid="setup-help">
+          <p className="rounded-2xl bg-warn-bg p-4 text-[15px] leading-snug text-warn ring-1 ring-warn/20" data-testid="setup-help">
             {APP_NAME} isn&apos;t connected to its database yet, so nothing you do is saved. Follow <b>SETUP.md</b>, steps 2–4
             (Supabase, then Vercel), and redeploy.
           </p>

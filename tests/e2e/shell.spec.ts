@@ -79,7 +79,7 @@ test("web app manifest is valid for installing", async ({ request }) => {
   const res = await request.get("/manifest.webmanifest");
   expect(res.ok()).toBe(true);
   const manifest = await res.json();
-  expect(manifest).toMatchObject({ name: "Kalo", display: "standalone", start_url: "/today", background_color: "#000000" });
+  expect(manifest).toMatchObject({ name: "Kalo", display: "standalone", start_url: "/today", background_color: "#252422" });
   expect(manifest.icons).toHaveLength(3);
   for (const icon of manifest.icons) {
     const iconRes = await request.get(icon.src);
