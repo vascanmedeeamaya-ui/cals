@@ -90,13 +90,18 @@ describe("detectBasis", () => {
 
 describe("normalizeOffSearch (real search response)", () => {
   const results = normalizeOffSearch(oreoSearch, "oreo");
-  it("drops products without nutrition data", () => {
-    expect(results.length).toBeGreaterThan(0);
-    expect(results.length).toBeLessThan(oreoSearch.hits.length);
-    for (const r of results) expect(r.per100.kcal).toBeGreaterThan(0);
+  it("keeps products whose nutrition isn't in the search index, marked for lookup", () => {
+    const partial = results.filter((r) => r.needsLookup);
+    expect(partial.length).toBeGreaterThan(0);
+    for (const r of partial) expect(r.barcode).toBeTruthy();
+    for (const r of results.filter((x) => !x.needsLookup)) expect(r.per100.kcal).toBeGreaterThan(0);
   });
-  it("puts names containing the search words first", () => {
+  it("puts names containing the search words first, complete ones before partial ones", () => {
     expect(results[0].name.toLowerCase()).toContain("oreo");
+    expect(results[0].needsLookup).toBeFalsy();
+    const firstPartial = results.findIndex((r) => r.needsLookup);
+    const lastCompleteMatch = results.map((r) => !r.needsLookup && r.name.toLowerCase().includes("oreo")).lastIndexOf(true);
+    expect(lastCompleteMatch).toBeLessThan(firstPartial);
   });
   it("never repeats a product", () => {
     const codes = results.map((r) => r.externalId);

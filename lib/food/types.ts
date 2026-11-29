@@ -38,6 +38,11 @@ export interface FoodData {
   portions: Portion[];
 }
 
+/** A search result. needsLookup = nutrition must be fetched by barcode before logging. */
+export interface FoodHit extends FoodData {
+  needsLookup?: boolean;
+}
+
 /** A food saved in my database. */
 export interface Food extends FoodData {
   id: string;

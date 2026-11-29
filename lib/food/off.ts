@@ -4,7 +4,7 @@
  * macros), drinks measured per 100 ml, brands like "xx:Chobani", and so on.
  */
 import { kcalFromMacros } from "./nutrition";
-import type { Basis, FoodData, Nutrients } from "./types";
+import { EMPTY_NUTRIENTS, type Basis, type FoodData, type FoodHit, type Nutrients } from "./types";
 
 /** The product fields Karori asks Open Food Facts for. */
 export const OFF_FIELDS = [
@@ -126,20 +126,45 @@ export function normalizeOffProductResponse(json: { status?: number; product?: O
 }
 
 /**
- * Search results: drops products without nutrition, removes duplicates, and puts
- * products whose name contains every word I typed first.
+ * A search result whose nutrition numbers aren't in the search index. Open Food Facts'
+ * search often leaves them out even when the product has them, so these are shown
+ * too, and their full details are fetched by barcode when tapped.
  */
-export function normalizeOffSearch(json: { hits?: OffProduct[] } | null, query: string, limit = 15): FoodData[] {
+function partialHit(p: OffProduct): FoodHit | null {
+  const name = (p.product_name_en || p.product_name || p.generic_name || "").trim();
+  if (!p.code || !name) return null;
+  const servingG = num(p.serving_quantity);
+  return {
+    source: "off",
+    externalId: p.code,
+    barcode: p.code,
+    name,
+    brand: cleanBrand(p.brands),
+    imageUrl: p.image_front_small_url ?? null,
+    basis: detectBasis(p),
+    per100: EMPTY_NUTRIENTS,
+    servingG: servingG && servingG > 0 ? servingG : null,
+    servingLabel: p.serving_size?.trim() || null,
+    portions: [],
+    needsLookup: true,
+  };
+}
+
+/**
+ * Search results: removes duplicates and ranks them. Products whose name contains
+ * every word I typed come first; within those, ones with nutrition data first.
+ */
+export function normalizeOffSearch(json: { hits?: OffProduct[] } | null, query: string, limit = 20): FoodHit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const seen = new Set<string>();
-  const ranked: Array<{ food: FoodData; score: number }> = [];
+  const ranked: Array<{ food: FoodHit; score: number }> = [];
   for (const [index, hit] of (json?.hits ?? []).entries()) {
-    const food = normalizeOffProduct(hit);
+    const food: FoodHit | null = normalizeOffProduct(hit) ?? partialHit(hit);
     if (!food || seen.has(food.externalId!)) continue;
     seen.add(food.externalId!);
     const haystack = `${food.name} ${food.brand ?? ""}`.toLowerCase();
     const matchesAll = words.every((w) => haystack.includes(w));
-    const score = (matchesAll ? 100 : 0) + (food.imageUrl ? 2 : 0) + (food.brand ? 1 : 0) - index * 0.5;
+    const score = (matchesAll ? 100 : 0) + (food.needsLookup ? 0 : 10) + (food.imageUrl ? 2 : 0) + (food.brand ? 1 : 0) - index * 0.2;
     ranked.push({ food, score });
   }
   return ranked
