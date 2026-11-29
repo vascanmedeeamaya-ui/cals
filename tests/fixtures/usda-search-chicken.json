@@ -1,0 +1,289 @@
+{
+ "totalHits": 1540,
+ "foods": [
+  {
+   "fdcId": 174608,
+   "description": "Chicken breast, roll, oven-roasted",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 7.65
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 1.79
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientNumber": "269",
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.43
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 14.6
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientNumber": "291",
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientNumber": "606",
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 2.48
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 883
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 134
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientNumber": "268",
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 562
+    }
+   ],
+   "foodMeasures": []
+  },
+  {
+   "fdcId": 172963,
+   "description": "Chicken breast, oven-roasted, fat-free, sliced",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 0.39
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 2.17
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 79.0
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientNumber": "269",
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.1
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientNumber": "606",
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 0.13
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientNumber": "291",
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 1090.0
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 16.8
+    },
+    {
+     "nutrientId": 1062,
+     "nutrientNumber": "268",
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 332
+    }
+   ],
+   "foodMeasures": []
+  },
+  {
+   "fdcId": 171075,
+   "description": "Chicken, broilers or fryers, breast, meat and skin, cooked, roasted",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1062,
+     "nutrientNumber": "268",
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 824
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 197
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 7.78
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientNumber": "291",
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 71.0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientNumber": "606",
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 2.19
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 29.8
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientNumber": "269",
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.0
+    }
+   ],
+   "foodMeasures": []
+  },
+  {
+   "fdcId": 171477,
+   "description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+   "dataType": "SR Legacy",
+   "foodNutrients": [
+    {
+     "nutrientId": 1062,
+     "nutrientNumber": "268",
+     "nutrientName": "Energy",
+     "unitName": "kJ",
+     "value": 690
+    },
+    {
+     "nutrientId": 1004,
+     "nutrientNumber": "204",
+     "nutrientName": "Total lipid (fat)",
+     "unitName": "G",
+     "value": 3.57
+    },
+    {
+     "nutrientId": 1005,
+     "nutrientNumber": "205",
+     "nutrientName": "Carbohydrate, by difference",
+     "unitName": "G",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1008,
+     "nutrientNumber": "208",
+     "nutrientName": "Energy",
+     "unitName": "KCAL",
+     "value": 165
+    },
+    {
+     "nutrientId": 1003,
+     "nutrientNumber": "203",
+     "nutrientName": "Protein",
+     "unitName": "G",
+     "value": 31.0
+    },
+    {
+     "nutrientId": 1079,
+     "nutrientNumber": "291",
+     "nutrientName": "Fiber, total dietary",
+     "unitName": "G",
+     "value": 0.0
+    },
+    {
+     "nutrientId": 1093,
+     "nutrientNumber": "307",
+     "nutrientName": "Sodium, Na",
+     "unitName": "MG",
+     "value": 74.0
+    },
+    {
+     "nutrientId": 1258,
+     "nutrientNumber": "606",
+     "nutrientName": "Fatty acids, total saturated",
+     "unitName": "G",
+     "value": 1.01
+    },
+    {
+     "nutrientId": 2000,
+     "nutrientNumber": "269",
+     "nutrientName": "Total Sugars",
+     "unitName": "G",
+     "value": 0.0
+    }
+   ],
+   "foodMeasures": []
+  }
+ ]
+}
