@@ -109,6 +109,31 @@ test("the workout in progress survives closing the app, and comes back from the 
   await expect(banner).toBeHidden();
 });
 
+test("no signal at the gym: Finish keeps the workout on the phone, and it saves by itself once back online", async ({ page }) => {
+  const fake = await fakeSupabase(page);
+  await login(page);
+  await startEmpty(page);
+  await addExercise(page, "Dumbbell Curl");
+  const rows = page.getByTestId("set-row");
+  await rows.nth(0).getByLabel("Set 1 weight in kg").fill("12");
+  await rows.nth(0).getByLabel("Set 1 reps").fill("10");
+  await rows.nth(0).getByTestId("set-done").click();
+
+  fake.down = true;
+  await page.getByTestId("finish-workout").click();
+  await expect(page.getByText("No internet right now", { exact: false })).toBeVisible();
+  expect(fake.tables.workouts).toHaveLength(0);
+  await page.getByRole("button", { name: "Minimize workout" }).click();
+  await expect(page.getByTestId("resume-banner")).toContainText("waiting to save");
+
+  // Signal is back: the phone says it's online again.
+  fake.down = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.getByTestId("workout-summary")).toBeVisible({ timeout: 10_000 });
+  expect(fake.tables.workouts).toHaveLength(1);
+  await expect(page.getByTestId("resume-banner")).toBeHidden();
+});
+
 test("a routine: build it once, then start it with its sets and reps", async ({ page }) => {
   const fake = await fakeSupabase(page);
   await login(page);

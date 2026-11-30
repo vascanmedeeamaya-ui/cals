@@ -2,7 +2,7 @@
 
 import { CircleCheck, Dumbbell, Play, Trophy } from "lucide-react";
 import { AnimatePresence } from "motion/react";
-import { createContext, use, useCallback, useMemo, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLog } from "@/components/food/LogProvider";
 import { Jp } from "@/components/ui/Jp";
 import { Sheet } from "@/components/ui/Sheet";
@@ -43,6 +43,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
   const [startOpen, setStartOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [summary, setSummary] = useState<Summary | null>(null);
+  const savingRef = useRef(false);
   const exercises = useExercises();
   const history = useSetHistory();
   const routines = useRoutines();
@@ -113,31 +114,62 @@ export function GymProvider({ children }: { children: ReactNode }) {
     [actions, toast],
   );
 
-  const finish = async () => {
-    if (!draft) return;
-    const rows = toRows(draft, new Date().toISOString());
-    if (rows.sets.length === 0) {
-      toast(draft.mode === "edit" ? "Tick at least one set, or delete the workout from its page." : "Tick at least one set, or discard the workout.", { tone: "error" });
-      return;
-    }
+  /** Saves the workout. `quiet` = an automatic retry (no error toast if still offline). */
+  const save = async (d: Draft, quiet = false) => {
+    if (savingRef.current) return;
+    const rows = toRows(d, d.endedAt ?? new Date().toISOString());
+    savingRef.current = true;
     setSaving(true);
     try {
-      const sets = doneSets(draft);
-      const before = (history.data ?? []).filter((h) => h.workout_id !== draft.id);
-      const prs = draft.mode === "new" ? findPRs(sets, before, kinds) : [];
-      await actions.saveWorkout(rows);
+      const sets = doneSets(d);
+      const before = (history.data ?? []).filter((h) => h.workout_id !== d.id);
+      const prs = d.mode === "new" ? findPRs(sets, before, kinds) : [];
+      // A weak signal can leave a request hanging: give up after a while (saving is safe to repeat).
+      await withTimeout(actions.saveWorkout(rows), SAVE_TIMEOUT_MS);
       setOpen(false);
       setDraft(null);
-      if (draft.mode === "new") {
+      if (d.mode === "new") {
         setSummary({ rows, sets, prs });
         if (prs.length) setTimeout(celebrate, 450);
       } else toast("Workout updated");
-    } catch {
-      toast("Couldn't save. Check your connection and tap Finish again (nothing is lost).", { tone: "error" });
+    } catch (e) {
+      if (!quiet) toast(saveProblem(e), { tone: "error" });
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
+
+  const finish = () => {
+    if (!draft) return;
+    if (toRows(draft, new Date().toISOString()).sets.length === 0) {
+      toast(draft.mode === "edit" ? "Tick at least one set, or delete the workout from its page." : "Tick at least one set, or discard the workout.", { tone: "error" });
+      return;
+    }
+    // Keep the moment I tapped Finish as the end, even if it only saves later.
+    const d = draft.mode === "new" ? { ...draft, endedAt: draft.endedAt ?? new Date().toISOString(), pendingSave: true, rest: null } : draft;
+    setDraft(d);
+    void save(d);
+  };
+
+  // A finished workout that couldn't be saved (no signal at the gym) saves itself as soon
+  // as the phone is back online, or the next time the app is opened.
+  const pending = draft?.pendingSave ? draft : null;
+  useEffect(() => {
+    if (!pending) return;
+    const retry = () => {
+      if (navigator.onLine && document.visibilityState === "visible") void save(pending, true);
+    };
+    const t = setTimeout(retry, 1500);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- retry only when the pending workout changes
+  }, [pending?.id, pending?.endedAt]);
 
   const discard = () => {
     setOpen(false);
@@ -162,7 +194,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
             restDefault={restDefault}
             today={today}
             onMinimize={() => setOpen(false)}
-            onFinish={() => void finish()}
+            onFinish={finish}
             onDiscard={discard}
             saving={saving}
           />
@@ -180,6 +212,35 @@ export function useGym(): GymContextValue {
   return value;
 }
 
+const SAVE_TIMEOUT_MS = 15_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("The network timed out")), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
+/** What went wrong with a save, in plain words. */
+function saveProblem(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  const offline = typeof navigator !== "undefined" && !navigator.onLine;
+  if (offline || /load failed|failed to fetch|network|internet|timed? ?out|abort/i.test(msg)) {
+    return "No internet right now. Your workout is safe on this phone and saves by itself once you're back online.";
+  }
+  if (/schema cache|does not exist|not find the table/i.test(msg)) return "Your database needs the stage 4 update first (SETUP.md, step 6). Your workout is safe on this phone.";
+  return `Couldn't save (${msg.slice(0, 120)}). Your workout is safe on this phone; tap Finish to try again.`;
+}
+
 function ResumeBanner({ draft, onResume }: { draft: Draft; onResume: () => void }) {
   const now = useNow();
   const editing = draft.mode === "edit";
@@ -192,8 +253,10 @@ function ResumeBanner({ draft, onResume }: { draft: Draft; onResume: () => void 
     >
       <Dumbbell size={20} aria-hidden />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[15px] font-semibold">{editing ? "Editing a workout" : draft.name || "Workout in progress"}</span>
-        <span className="tabular block text-[13px] opacity-80">{editing ? "Tap to finish editing" : formatClock((now - Date.parse(draft.startedAt)) / 1000)}</span>
+        <span className="block truncate text-[15px] font-semibold">{editing ? "Editing a workout" : draft.pendingSave ? "Workout waiting to save" : draft.name || "Workout in progress"}</span>
+        <span className="tabular block text-[13px] opacity-80">
+          {editing ? "Tap to finish editing" : draft.pendingSave ? "Saves by itself once you're online" : formatClock((now - Date.parse(draft.startedAt)) / 1000)}
+        </span>
       </span>
       <span className="flex items-center gap-1 text-[15px] font-semibold">
         <Play size={16} aria-hidden /> Resume

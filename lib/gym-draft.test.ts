@@ -80,6 +80,12 @@ describe("ticking sets", () => {
     d = toggleSet(d, d.exercises[1].id, d.exercises[1].sets[0].id, NOW, 90).draft;
     expect(doneSets(d).find((s) => s.exerciseId === "plank")?.durationS).toBe(90);
   });
+  it("ticking another set after a Finish that couldn't save means I'm still lifting", () => {
+    let d: Draft = { ...benchDraft(), endedAt: "2026-11-30T17:30:00.000Z", pendingSave: true };
+    const ex = d.exercises[0];
+    d = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).draft;
+    expect(d).toMatchObject({ endedAt: null, pendingSave: false });
+  });
   it("ticking again un-ticks; progress counts done sets", () => {
     let d = benchDraft();
     const ex = d.exercises[0];
@@ -98,6 +104,11 @@ describe("ticking sets", () => {
 });
 
 describe("saving", () => {
+  it("keeps the end time from when I tapped Finish", () => {
+    let d = benchDraft();
+    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[0].id, NOW, 90).draft;
+    expect(toRows({ ...d, endedAt: "2026-11-30T17:45:00.000Z" }, "2026-11-30T21:00:00.000Z").workout.ended_at).toBe("2026-11-30T17:45:00.000Z");
+  });
   it("saves only done sets, and leaves out exercises without any", () => {
     let d = addExercise(benchDraft(), { exerciseId: "row", kind: "weight_reps", previous: [] }, () => `r${Math.random()}`);
     const ex = d.exercises[0];

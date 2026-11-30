@@ -44,6 +44,8 @@ export interface Draft {
   exercises: DraftExercise[];
   /** The rest timer, as wall-clock times so it stays right in the background. */
   rest: { startedAt: string; endsAt: string } | null;
+  /** I tapped Finish but it couldn't be saved yet (e.g. no signal): save it as soon as possible. */
+  pendingSave?: boolean;
 }
 
 export type NewId = () => string;
@@ -171,7 +173,9 @@ export function toggleSet(draft: Draft, exId: string, setId: string, now: string
     completedAt: now,
   };
   const next = mapExercise(draft, exId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? filled : s)) }));
-  return { draft: startRest(next, now, ex.restS ?? restS), error: null };
+  // Still lifting: a Finish that couldn't save yet no longer stands.
+  const resumed = draft.mode === "new" ? { ...next, endedAt: null, pendingSave: false } : next;
+  return { draft: startRest(resumed, now, ex.restS ?? restS), error: null };
 }
 
 function formatTime(seconds: number): string {

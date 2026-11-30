@@ -115,6 +115,8 @@ const DEFAULTS: Record<string, Row> = {
 export interface Fake {
   tables: Tables;
   calls: { rest: string[] };
+  /** While true, every request fails as if the phone had no signal. */
+  down: boolean;
 }
 
 /** The goal seeded for tests that don't go through the first-time setup. */
@@ -180,9 +182,10 @@ export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promi
     tables.goal_history.push({ id: "goal-seeded", user_id: USER.id, ...SEEDED_GOAL });
     tables.weigh_ins.push({ id: "w-seeded", user_id: USER.id, measured_on: "2026-01-01", weight_kg: 60, source: "onboarding" });
   }
-  const fake: Fake = { tables, calls: { rest: [] } };
+  const fake: Fake = { tables, calls: { rest: [] }, down: false };
 
   await page.context().route(`${SUPABASE}/**`, async (route: Route) => {
+    if (fake.down) return route.abort("internetdisconnected");
     const req = route.request();
     const url = new URL(req.url());
     const headers = { "access-control-allow-origin": "*", "access-control-expose-headers": "*" };
