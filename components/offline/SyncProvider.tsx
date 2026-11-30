@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/Toast";
 import { deleteEntries, insertEntries, updateEntry } from "@/lib/data/foods";
-import { dropOp, isNetworkError, outboxFor, pendingDates, readOutbox, subscribeOutbox, type OutboxOp } from "@/lib/offline/outbox";
+import { dropOp, errorText, isNetworkError, outboxFor, pendingDates, readOutbox, subscribeOutbox, type OutboxOp } from "@/lib/offline/outbox";
 import { getSupabase } from "@/lib/supabase/client";
 
 const NONE: OutboxOp[] = [];
@@ -61,7 +61,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
           // The server said no (rare): drop it so the rest can go, and say so.
           dropOp(op.id);
           done.push(op);
-          toast(`Couldn't save “${op.entries[0]?.name ?? "an entry"}”: ${e instanceof Error ? e.message : "unknown error"}`, { tone: "error" });
+          toast(`Couldn't save “${op.entries[0]?.name ?? "an entry"}”: ${errorText(e, "unknown error")}`, { tone: "error" });
         }
       }
     } finally {

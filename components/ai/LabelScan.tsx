@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import type { CustomFoodPrefill } from "@/components/food/CustomFoodForm";
 import { readLabel, useAiActions } from "@/lib/data/ai";
 import { photoToJpegBase64 } from "@/lib/image";
+import { errorText } from "@/lib/offline/outbox";
 
 /** "Scan the label with AI": a photo of the nutrition table fills in the form (to check before saving). */
 export function LabelScan({ onRead }: { onRead: (prefill: CustomFoodPrefill) => void }) {
@@ -28,7 +29,7 @@ export function LabelScan({ onRead }: { onRead: (prefill: CustomFoodPrefill) => 
         servingLabel: r.serving_label,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't read the label.");
+      setError(errorText(e, "Couldn't read the label."));
     } finally {
       setBusy(false);
     }

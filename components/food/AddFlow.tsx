@@ -26,6 +26,7 @@ import { formatKcal } from "@/lib/food/nutrition";
 import { barcodeCandidates } from "@/lib/food/off";
 import type { Food, FoodData, FoodHit } from "@/lib/food/types";
 import { pickMealSlot } from "@/lib/meals";
+import { errorText, isNetworkError } from "@/lib/offline/outbox";
 import { CustomFoodSheet, type CustomFoodPrefill } from "./CustomFoodForm";
 import { FoodRow } from "./FoodRow";
 import { MealChips } from "./MealChips";
@@ -108,8 +109,20 @@ function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; 
 
   const logPicked = async (amount: number, unitId: string) => {
     if (!picked) return;
-    const food = isSaved(picked.food) ? picked.food : await actions.ensureFood(picked.food);
-    const entry = buildFoodEntry({ id: crypto.randomUUID(), food, foodId: food.id, amount, unitId, date, mealSlotId: effectiveMealId, source: picked.source });
+    let food: FoodData | Food = picked.food;
+    let foodId: string | null = isSaved(food) ? food.id : null;
+    if (!isSaved(food)) {
+      try {
+        const saved = await actions.ensureFood(food);
+        food = saved;
+        foodId = saved.id;
+      } catch (e) {
+        // No signal: log it anyway. The entry keeps its own copy of the nutrients and
+        // syncs later; the food just won't show under "Recent" this time.
+        if (!isNetworkError(e)) throw e;
+      }
+    }
+    const entry = buildFoodEntry({ id: crypto.randomUUID(), food, foodId, amount, unitId, date, mealSlotId: effectiveMealId, source: picked.source });
     await actions.add([entry]);
     setPicked(null);
     afterLog([entry]);
@@ -154,7 +167,15 @@ function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; 
     setLookingUp(code);
     try {
       const candidates = barcodeCandidates(code);
-      const mineFound = await actions.findFoodByBarcode(candidates);
+      let mineFound: Food | null;
+      try {
+        mineFound = await actions.findFoodByBarcode(candidates);
+      } catch (e) {
+        if (!isNetworkError(e)) throw e;
+        // No signal: a product I've logged before is still on the phone.
+        mineFound = actions.cachedFoodByBarcode(candidates);
+        if (!mineFound) throw e;
+      }
       if (mineFound) return pick(mineFound, "barcode");
       const found = await lookupBarcode(code);
       if (found) return pick(found, fallback ? "search" : "barcode");
@@ -166,7 +187,7 @@ function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; 
         copiedFromId: null,
       });
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't look that up. Try again.", { tone: "error" });
+      toast(errorText(e, "Couldn't look that up. Try again.", "No internet right now: new barcodes need a connection. For now, use Quick add."), { tone: "error" });
     } finally {
       setLookingUp(null);
     }
@@ -299,14 +320,14 @@ function AddFlowPanel({ request, date, today, onClose }: { request: AddRequest; 
             <ResultSection title="My foods" jp="自分の食品" loading={mine.isLoading} error={null} foods={mine.data ?? []} hideWhenEmpty>
               {(f) => <FoodRow key={f.id} food={f} favorite={f.isFavorite} onSelect={() => pick(f, "search")} testId="my-food-row" />}
             </ResultSection>
-            <ResultSection title="Generic foods" jp="一般食品" loading={usda.isFetching || (usdaQuery !== query)} error={usda.error?.message ?? null} foods={usda.data ?? []} emptyText="No generic matches.">
+            <ResultSection title="Generic foods" jp="一般食品" loading={usda.isFetching || (usdaQuery !== query)} error={usda.error ? errorText(usda.error, "Couldn't search.", "Search needs a connection. Recent foods and favorites still work.") : null} foods={usda.data ?? []} emptyText="No generic matches.">
               {(f) => <FoodRow key={`usda-${f.externalId}`} food={f} onSelect={() => pick(f, "search")} testId="usda-row" />}
             </ResultSection>
             <ResultSection
               title="Products"
               jp="商品"
               loading={off.isFetching}
-              error={off.error?.message ?? null}
+              error={off.error ? errorText(off.error, "Couldn't search.", "Search needs a connection.") : null}
               foods={off.data ?? []}
               emptyText={offQuery ? "No products found. Try other words, scan it, or add it yourself." : query.length < 3 ? "Type a few more letters." : "Searching when you stop typing…"}
             >

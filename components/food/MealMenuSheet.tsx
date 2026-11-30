@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Field, FormError, PrimaryButton } from "@/components/ui/Form";
 import { Sheet } from "@/components/ui/Sheet";
 import { formatKcal } from "@/lib/food/nutrition";
+import { errorText } from "@/lib/offline/outbox";
 
 /** "⋯" on a meal: copy yesterday's version of it, or save it as a reusable meal. */
 export function MealMenuSheet({
@@ -46,7 +47,7 @@ export function MealMenuSheet({
       await fn();
       close();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(errorText(e, "Something went wrong. Try again."));
       setBusy(false);
     }
   };

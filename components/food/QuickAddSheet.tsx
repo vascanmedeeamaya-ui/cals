@@ -7,6 +7,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import type { QuickAddInput } from "@/lib/food/entries";
 import type { MealSlot } from "@/lib/meals";
 import { MealChips } from "./MealChips";
+import { errorText } from "@/lib/offline/outbox";
 
 const num = (t: string) => {
   const v = Number.parseFloat(t.replace(",", "."));
@@ -80,7 +81,7 @@ function QuickAddForm({
     try {
       await onSubmit({ name, kcal: k, protein: num(protein), carbs: num(carbs), fat: num(fat) });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      setError(errorText(e, "Couldn't save. Try again."));
       setBusy(false);
     }
   };

@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import { kcalFromMacros } from "@/lib/food/nutrition";
 import type { Basis, FoodData } from "@/lib/food/types";
+import { errorText } from "@/lib/offline/outbox";
 
 export interface CustomFoodPrefill {
   name?: string;
@@ -130,7 +131,7 @@ function CustomFoodForm({ prefill, note, onSave }: { prefill: CustomFoodPrefill;
         portions: [],
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      setError(errorText(e, "Couldn't save. Try again.", "No internet right now: a new food needs a connection to save. For now, use Quick add."));
       setBusy(false);
     }
   };

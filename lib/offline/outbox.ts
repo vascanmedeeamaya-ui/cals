@@ -46,6 +46,14 @@ export function isNetworkError(error: unknown): boolean {
   return /load failed|failed to fetch|networkerror|network request failed|internet|timed? ?out|aborted|fetch failed/i.test(msg);
 }
 
+export const NO_INTERNET = "No internet right now. Try again when you're online.";
+
+/** An error in plain words: "no internet" instead of "TypeError: Load failed". */
+export function errorText(error: unknown, fallback: string, offline = NO_INTERNET): string {
+  if (isNetworkError(error)) return offline;
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 // ───────────────────────────── the store ─────────────────────────────
 
 const KEY = "karori.outbox";

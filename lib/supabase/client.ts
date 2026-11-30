@@ -10,7 +10,9 @@ let recoveryClient: SupabaseClient | null = null;
 /** The browser Supabase client, or null if Supabase isn't set up yet. */
 export function getSupabase(): SupabaseClient | null {
   if (!supabaseEnv) return null;
-  if (!client) client = createBrowserClient(supabaseEnv.url, supabaseEnv.key);
+  // No automatic retries inside the library: with no signal they'd keep a save "Saving…"
+  // for 7 seconds. React Query retries reads itself, and the outbox handles writes.
+  if (!client) client = createBrowserClient(supabaseEnv.url, supabaseEnv.key, { db: { retry: false } });
   return client;
 }
 

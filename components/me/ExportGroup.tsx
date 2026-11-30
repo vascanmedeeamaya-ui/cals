@@ -8,6 +8,7 @@ import { APP_NAME, APP_VERSION } from "@/lib/config";
 import { exportEverything, shareFile, type Everything } from "@/lib/data/export";
 import { foodLogCsv, stepsCsv, weightCsv, workoutsCsv } from "@/lib/export";
 import { getSupabase } from "@/lib/supabase/client";
+import { errorText } from "@/lib/offline/outbox";
 
 const FILES = [
   { id: "json", label: "Everything", detail: "one JSON file" },
@@ -40,7 +41,7 @@ export function ExportGroup({ today }: { today: string }) {
       const how = await shareFile(...file);
       if (how === "downloaded") toast(`Saved ${file[0]}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Couldn't export. Check your connection.", { tone: "error" });
+      toast(errorText(e, "Couldn't export. Try again.", "No internet right now: exporting needs a connection."), { tone: "error" });
     } finally {
       setBusy(null);
     }

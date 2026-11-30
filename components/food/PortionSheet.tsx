@@ -12,6 +12,7 @@ import type { MealSlot } from "@/lib/meals";
 import { MealChips } from "./MealChips";
 import { NutritionSummary } from "./NutritionSummary";
 import { FoodThumb, SOURCE_LABEL } from "./FoodRow";
+import { errorText } from "@/lib/offline/outbox";
 
 export interface PortionSheetProps {
   open: boolean;
@@ -76,7 +77,7 @@ function PortionForm({ food, initial, isFavorite, onToggleFavorite, mealSlots, m
     try {
       await onSubmit(amount, unit.id);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      setError(errorText(e, "Couldn't save. Try again."));
       setBusy(false);
     }
   };

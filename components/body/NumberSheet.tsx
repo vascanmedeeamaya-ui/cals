@@ -4,6 +4,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { FormError, PrimaryButton } from "@/components/ui/Form";
 import { dayTitle } from "@/lib/dates";
+import { errorText } from "@/lib/offline/outbox";
 
 /** "72,4" or "72.4" → 72.4; "8,421" or "8421" → 8421 (for whole numbers). */
 export function parseAmount(text: string, whole: boolean): number | null {
@@ -60,7 +61,7 @@ export function NumberForm({ label, unit, initial, whole, step, min, max, date, 
     try {
       await onSave(whole ? Math.round(value) : Math.round(value * 100) / 100);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't save. Try again.");
+      setError(errorText(e, "Couldn't save. Try again.", "No internet right now: this needs a connection to save. Try again when you're online."));
       setBusy(false);
     }
   };

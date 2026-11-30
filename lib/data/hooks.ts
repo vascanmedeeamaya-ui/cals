@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import type { LogEntry } from "@/lib/food/entries";
-import type { FoodData, FoodHit } from "@/lib/food/types";
+import type { Food, FoodData, FoodHit } from "@/lib/food/types";
 import { getSupabase } from "@/lib/supabase/client";
-import { enqueue, isNetworkError, outboxFor, withPending, type OutboxOp } from "@/lib/offline/outbox";
+import { enqueue, isNetworkError, outboxFor, readOutbox, subscribeOutbox, withPending, type OutboxOp } from "@/lib/offline/outbox";
 import * as api from "./foods";
 
 export const keys = {
@@ -34,21 +35,28 @@ export function useMealSlots() {
   return useQuery({ queryKey: keys.meals, queryFn: () => api.fetchMealSlots(sb()), enabled: useReady(), staleTime: Infinity });
 }
 
+const NO_OPS: OutboxOp[] = [];
+
 export function useDayEntries(date: string | null) {
   const userId = useAuth().user?.id;
   const qc = useQueryClient();
+  // My changes still waiting to sync (made without signal) are always shown on top of
+  // what the server (or the saved copy) has, so nothing logged offline ever disappears.
+  const all = useSyncExternalStore(subscribeOutbox, readOutbox, () => NO_OPS);
+  const mine = useMemo(() => (userId ? all.filter((o) => o.userId === userId) : NO_OPS), [all, userId]);
+  const select = useCallback((data: LogEntry[]) => withPending(data, mine, date ?? ""), [mine, date]);
   return useQuery({
     queryKey: keys.day(date ?? ""),
-    // What the server has, plus my changes still waiting to sync (made without signal).
-    // With no signal: what was last shown, plus those changes — never an empty day.
     queryFn: async () => {
       try {
-        return withPending(await api.fetchDayEntries(sb(), date!), outboxFor(userId), date!);
+        return await api.fetchDayEntries(sb(), date!);
       } catch (e) {
+        // With no signal: keep what was last shown.
         if (!isNetworkError(e)) throw e;
-        return withPending(qc.getQueryData<LogEntry[]>(keys.day(date!)) ?? [], outboxFor(userId), date!);
+        return qc.getQueryData<LogEntry[]>(keys.day(date!)) ?? [];
       }
     },
+    select,
     // Runs even when the phone says it's offline (the fallback above handles it).
     networkMode: "always",
     enabled: useReady() && !!date,
@@ -109,7 +117,8 @@ export function lookupBarcode(code: string): Promise<FoodData | null> {
  * is waiting, new changes wait behind it.
  */
 async function sendOrQueue(userId: string | undefined, kind: OutboxOp["kind"], entries: LogEntry[], send: () => Promise<void>): Promise<"sent" | "queued"> {
-  if (userId && outboxFor(userId).length > 0) {
+  // Waiting changes go first (order matters); and with no signal there's no point trying.
+  if (userId && (outboxFor(userId).length > 0 || (typeof navigator !== "undefined" && navigator.onLine === false))) {
     enqueue({ kind, entries, userId });
     return "queued";
   }
@@ -216,6 +225,14 @@ export function useLogActions() {
       return saved;
     },
     findFoodByBarcode: (codes: string[]) => api.findFoodByBarcode(sb(), codes),
+    /** With no signal: a food of mine with this barcode that the phone already has (recents, favorites…). */
+    cachedFoodByBarcode: (codes: string[]): Food | null => {
+      for (const [, data] of qc.getQueriesData<Food[]>({ queryKey: ["foods"] })) {
+        const hit = Array.isArray(data) ? data.find((f) => f.barcode && codes.includes(f.barcode)) : undefined;
+        if (hit) return hit;
+      }
+      return null;
+    },
     fetchFood: (id: string) => api.fetchFood(sb(), id),
   };
 }
