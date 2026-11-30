@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Field, FormError, PrimaryButton } from "@/components/ui/Form";
+import { LabelScan } from "@/components/ai/LabelScan";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
 import { kcalFromMacros } from "@/lib/food/nutrition";
@@ -41,8 +42,29 @@ export function CustomFoodSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Add a food" jp="食品を追加" testId="custom-food-sheet">
-      {open && <CustomFoodForm prefill={prefill ?? {}} note={note} onSave={onSave} />}
+      {open && <ScannableForm prefill={prefill ?? {}} note={note} onSave={onSave} />}
     </Sheet>
+  );
+}
+
+/** The form, plus "Scan the label with AI", which fills it in for me to check. */
+function ScannableForm({ prefill, note, onSave }: { prefill: CustomFoodPrefill; note?: string | null; onSave: (food: FoodData) => Promise<void> }) {
+  const [scanned, setScanned] = useState<{ prefill: CustomFoodPrefill; key: number } | null>(null);
+  return (
+    <div className="space-y-4">
+      <LabelScan onRead={(p) => setScanned({ prefill: p, key: Date.now() })} />
+      {scanned && (
+        <p className="rounded-2xl bg-protein/12 p-3 text-[14px] leading-snug text-label-2" data-testid="label-filled">
+          Filled in from the label. Check the numbers, then save.
+        </p>
+      )}
+      <CustomFoodForm
+        key={scanned?.key ?? "typed"}
+        prefill={scanned ? { ...prefill, ...Object.fromEntries(Object.entries(scanned.prefill).filter(([, v]) => v != null)), barcode: prefill.barcode } : prefill}
+        note={note}
+        onSave={onSave}
+      />
+    </div>
   );
 }
 

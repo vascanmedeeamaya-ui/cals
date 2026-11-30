@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AiProvider } from "@/components/ai/AiProvider";
 import { BodyProvider } from "@/components/body/BodyProvider";
 import { LogProvider, useLog } from "@/components/food/LogProvider";
 import { GymProvider } from "@/components/gym/GymProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
+import { useCheckIns } from "@/lib/data/ai";
 import { useSteps } from "@/lib/data/body-hooks";
 import { useExercises } from "@/lib/data/gym-hooks";
 import { useProfile } from "@/lib/data/goal-hooks";
@@ -44,12 +46,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <LogProvider>
       <BodyProvider>
         <GymProvider>
-          <OnboardingGate>
-            <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
-            {status === "not-configured" && <SetupPill />}
-            <TabBar onAdd={() => setAddOpen(true)} />
-            <AddSheet open={addOpen} onClose={closeAdd} />
-          </OnboardingGate>
+          <AiProvider>
+            <OnboardingGate>
+              <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
+              {status === "not-configured" && <SetupPill />}
+              <TabBar onAdd={() => setAddOpen(true)} />
+              <AddSheet open={addOpen} onClose={closeAdd} />
+            </OnboardingGate>
+          </AiProvider>
         </GymProvider>
       </BodyProvider>
     </LogProvider>
@@ -63,6 +67,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   const profile = useProfile();
   const steps = useSteps(); // a stage 3 table: tells us if that update is missing
   const exercises = useExercises(); // stage 4
+  const checkIns = useCheckIns(); // stage 5
   if (status !== "signed-in") return children;
   // No loading screen here on purpose: if loading the profile fails and is retried,
   // swapping screens would unmount and remount the page in a loop.
@@ -79,7 +84,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {((steps.error && isMissingTable(steps.error)) || (exercises.error && isMissingTable(exercises.error))) && <DbUpdatePill />}
+      {[steps.error, exercises.error, checkIns.error].some((e) => e && isMissingTable(e)) && <DbUpdatePill />}
     </>
   );
 }

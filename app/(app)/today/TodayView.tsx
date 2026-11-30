@@ -10,6 +10,7 @@ import { PortionSheet } from "@/components/food/PortionSheet";
 import { QuickAddSheet } from "@/components/food/QuickAddSheet";
 import { InstallHint } from "@/components/pwa/InstallHint";
 import { BodyTiles } from "@/components/body/BodyTiles";
+import { CheckInCard } from "@/components/goals/CheckInCard";
 import { GymCard } from "@/components/gym/GymCard";
 import { DayComplete } from "@/components/score/DayComplete";
 import { WeekCard } from "@/components/score/WeekCard";
@@ -179,6 +180,7 @@ export function TodayView() {
         </Card>
 
         {connected && <WeekCard data={scoreData} />}
+        {connected && today && date === today && <CheckInCard today={today} />}
 
         {connected && date && today && (
           <>

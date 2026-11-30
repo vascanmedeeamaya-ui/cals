@@ -11,7 +11,7 @@ export const EMAIL = "me@example.com";
 export const PASSWORD = "correct-horse-battery";
 
 type Row = Record<string, unknown>;
-export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status" | "steps_daily" | "api_tokens" | "exercises" | "routines" | "routine_exercises" | "workouts" | "workout_exercises" | "workout_sets", Row[]>;
+export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status" | "steps_daily" | "api_tokens" | "exercises" | "routines" | "routine_exercises" | "workouts" | "workout_exercises" | "workout_sets" | "ai_usage" | "tdee_estimates", Row[]>;
 
 function fakeJwt(payload: Record<string, unknown>): string {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -131,6 +131,8 @@ export interface FakeOptions {
   missingStage3?: boolean;
   /** Pretend the database hasn't had the stage 4 update (the gym log). */
   missingStage4?: boolean;
+  /** Pretend the database hasn't had the stage 5 update (AI limit, check-ins). */
+  missingStage5?: boolean;
 }
 
 /** All of the log, added up per day (like the daily_totals view). */
@@ -148,6 +150,7 @@ function dailyTotals(entries: Row[]): Row[] {
 
 const STAGE2 = new Set(["profiles", "goal_history", "weigh_ins", "day_status", "daily_totals"]);
 const STAGE3 = new Set(["steps_daily", "api_tokens"]);
+const STAGE5 = new Set(["ai_usage", "tdee_estimates"]);
 const STAGE4 = new Set(["exercises", "routines", "routine_exercises", "workouts", "workout_exercises", "workout_sets", "set_history"]);
 
 /** A few library exercises (the real database has about 100). */
@@ -175,10 +178,10 @@ function setHistory(t: Tables): Row[] {
 }
 
 export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promise<Fake> {
-  const { onboarded = true, missingStage2 = false, missingStage3 = false, missingStage4 = false } = options;
-  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [], steps_daily: [], api_tokens: [], exercises: LIBRARY.map((e) => ({ ...e })), routines: [], routine_exercises: [], workouts: [], workout_exercises: [], workout_sets: [] };
+  const { onboarded = true, missingStage2 = false, missingStage3 = false, missingStage4 = false, missingStage5 = false } = options;
+  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [], steps_daily: [], api_tokens: [], exercises: LIBRARY.map((e) => ({ ...e })), routines: [], routine_exercises: [], workouts: [], workout_exercises: [], workout_sets: [], ai_usage: [], tdee_estimates: [] };
   if (onboarded) {
-    tables.profiles.push({ user_id: USER.id, sex: "female", birthdate: "2000-06-15", height_cm: 165, activity_level: "moderate", country_code: "RO", timezone: "UTC", step_goal: 10000, rest_timer_s: 90, onboarded_at: new Date().toISOString() });
+    tables.profiles.push({ user_id: USER.id, sex: "female", birthdate: "2000-06-15", height_cm: 165, activity_level: "moderate", country_code: "RO", timezone: "UTC", step_goal: 10000, rest_timer_s: 90, ai_daily_cap: 40, onboarded_at: new Date().toISOString() });
     tables.goal_history.push({ id: "goal-seeded", user_id: USER.id, ...SEEDED_GOAL });
     tables.weigh_ins.push({ id: "w-seeded", user_id: USER.id, measured_on: "2026-01-01", weight_kg: 60, source: "onboarding" });
   }
@@ -212,7 +215,7 @@ export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promi
       return json(200, tables.meal_slots);
     }
     const name = url.pathname.replace("/rest/v1/", "");
-    if ((missingStage2 && STAGE2.has(name)) || (missingStage3 && STAGE3.has(name)) || (missingStage4 && STAGE4.has(name))) {
+    if ((missingStage2 && STAGE2.has(name)) || (missingStage3 && STAGE3.has(name)) || (missingStage4 && STAGE4.has(name)) || (missingStage5 && STAGE5.has(name))) {
       return json(404, { code: "PGRST205", message: `Could not find the table 'public.${name}' in the schema cache` });
     }
     if (name === "daily_totals") return json(200, applyQuery(dailyTotals(tables.log_entries), url.searchParams));

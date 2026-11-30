@@ -11,6 +11,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { useAi } from "@/components/ai/AiProvider";
 import { useBody } from "@/components/body/BodyProvider";
 import { useLog } from "@/components/food/LogProvider";
 import { useGym } from "@/components/gym/GymProvider";
@@ -23,19 +24,19 @@ interface Action {
   icon: LucideIcon;
   color: string;
   /** What it opens. Actions without one aren't built yet and show their stage. */
-  mode?: "search" | "scan" | "quick" | "weight" | "workout";
+  mode?: "search" | "scan" | "quick" | "weight" | "workout" | "ai_photo" | "ai_text";
   stage?: number;
 }
 
 const PRIMARY: Action[] = [
   { id: "scan", label: "Scan", icon: ScanBarcode, color: "var(--color-kcal)", mode: "scan" },
   { id: "search", label: "Search", icon: Search, color: "var(--color-steps)", mode: "search" },
-  { id: "photo", label: "AI photo", icon: Camera, color: "var(--color-protein)", stage: 5 },
+  { id: "photo", label: "AI photo", icon: Camera, color: "var(--color-protein)", mode: "ai_photo" },
 ];
 
 const SECONDARY: Action[] = [
   { id: "quick", label: "Quick add calories", icon: Zap, color: "var(--color-carbs)", mode: "quick" },
-  { id: "describe", label: "Describe a meal (AI)", icon: MessageSquareText, color: "var(--color-fat)", stage: 5 },
+  { id: "describe", label: "Describe a meal (AI)", icon: MessageSquareText, color: "var(--color-fat)", mode: "ai_text" },
   { id: "weight", label: "Log weight", icon: Scale, color: "var(--color-label)", mode: "weight" },
   { id: "workout", label: "Start workout", icon: Dumbbell, color: "var(--color-gym)", mode: "workout" },
 ];
@@ -45,11 +46,14 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
   const { openAdd } = useLog();
   const { openWeight } = useBody();
   const { openStart } = useGym();
+  const { openAi } = useAi();
   const run = (a: Action) => {
     if (!a.mode) return;
     onClose();
     if (a.mode === "weight") openWeight();
     else if (a.mode === "workout") openStart();
+    else if (a.mode === "ai_photo") openAi({ mode: "photo" });
+    else if (a.mode === "ai_text") openAi({ mode: "text" });
     else openAdd({ mode: a.mode });
   };
 

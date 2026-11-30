@@ -59,7 +59,7 @@ app/
   onboarding/
   api/food/search         merged OFF + USDA search (cached)
   api/food/barcode/[code]
-  api/ai/{meal-photo,meal-text,label}
+  api/ai/{meal,label}     meal = photo or description
   api/ingest/{steps,weight}   Bearer token, for the iOS Shortcut
 components/               ui kit (rings, sheets, tab bar, steppers…)
 lib/
@@ -97,8 +97,8 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 | ~~`weekly_score_snapshots`~~ | not needed | Built in stage 2: scores are worked out live from `daily_totals` + `day_status` + `goal_history`, so editing a past week updates its score automatically |
 | `day_status` | "done logging" marks | log_date, status (complete/incomplete) |
 | `daily_totals` (view) | per-day sums | log_date, entries, kcal, protein_g, carbs_g, fat_g (security_invoker, so RLS applies) |
-| `tdee_estimates` | Monday suggestions | est_tdee, suggested_kcal, data_days, decision (pending/applied/kept) |
-| `ai_usage` | daily AI cap | day, count |
+| `tdee_estimates` | weekly check-ins | week_start (a Monday), est_tdee, formula_tdee, suggested_kcal, data_days, decision (pending/applied/kept). The estimate itself is computed in the app (`lib/tdee.ts`); only what I decided is stored |
+| `ai_usage` | daily AI cap | day (in my timezone), count; `use_ai_request()` counts one and refuses over `profiles.ai_daily_cap` |
 
 ## 5. Screens
 

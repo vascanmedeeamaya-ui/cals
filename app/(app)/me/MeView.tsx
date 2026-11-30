@@ -7,9 +7,11 @@ import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { AppleHealthSheet } from "@/components/body/AppleHealthSheet";
 import { StepGoalSheet } from "@/components/body/StepGoalSheet";
+import { AiCapSheet } from "@/components/ai/AiCapSheet";
 import { useLog } from "@/components/food/LogProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
 import { InstallHint } from "@/components/pwa/InstallHint";
+import { useAiUsedToday, useCheckIns } from "@/lib/data/ai";
 import { useTokens } from "@/lib/data/body-hooks";
 import { useGoals, useLatestWeight, useProfile } from "@/lib/data/goal-hooks";
 import { goalFor } from "@/lib/data/goals";
@@ -26,12 +28,16 @@ export function MeView() {
   const [editingGoals, setEditingGoals] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [stepGoalOpen, setStepGoalOpen] = useState(false);
+  const [aiCapOpen, setAiCapOpen] = useState(false);
   const configured = status !== "not-configured";
   const { today } = useLog();
   const profile = useProfile();
   const goals = useGoals();
   const weight = useLatestWeight();
   const tokens = useTokens(status === "signed-in");
+  const aiUsed = useAiUsedToday(today);
+  const checkIns = useCheckIns();
+  const lastCheckIn = checkIns.data?.at(-1) ?? null;
   const goal = today && goals.data ? goalFor(goals.data, today) : null;
   const p = profile.data;
   const countryName = (() => {
@@ -120,10 +126,17 @@ export function MeView() {
           </Group>
         )}
 
+        {status === "signed-in" && p?.onboarded_at && (
+          <Group title="AI & adaptive targets" jp="AI">
+            <Row label="AI requests today" value={<span data-testid="me-ai-used">{aiUsed.data ?? 0} of {p.ai_daily_cap}</span>} />
+            <ButtonRow label="Daily AI limit" value={<span data-testid="me-ai-cap">{p.ai_daily_cap}</span>} onClick={() => setAiCapOpen(true)} />
+            <Row label="Real maintenance" value={lastCheckIn ? `~${formatKcal(lastCheckIn.est_tdee)} kcal` : "after 2 weeks of logging"} />
+          </Group>
+        )}
+
         <InstallHint variant="card" />
 
         <Group title="Coming next" jp="近日">
-          <Row label="AI photo & adaptive targets" value="Stage 5" />
           <Row label="Export my data" value="Stage 6" />
         </Group>
 
@@ -145,6 +158,7 @@ export function MeView() {
 
       <AppleHealthSheet open={healthOpen} onClose={() => setHealthOpen(false)} />
       <StepGoalSheet open={stepGoalOpen} onClose={() => setStepGoalOpen(false)} />
+      <AiCapSheet open={aiCapOpen} onClose={() => setAiCapOpen(false)} initial={p?.ai_daily_cap ?? 40} />
       <AnimatePresence>
         {editingGoals && today && (
           <Onboarding

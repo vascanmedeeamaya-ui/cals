@@ -17,6 +17,8 @@ export interface Profile {
   step_goal: number;
   /** Default rest between sets, in seconds (stage 4; 90 until then). */
   rest_timer_s: number;
+  /** AI requests allowed per day (stage 5; 40 until then). */
+  ai_daily_cap: number;
   onboarded_at: string | null;
 }
 
@@ -61,7 +63,7 @@ const num = (v: unknown) => (v == null ? null : Number(v));
 export async function fetchProfile(sb: SupabaseClient): Promise<Profile | null> {
   const rows = check(await sb.from("profiles").select("*").limit(1)) as Profile[];
   const p = rows[0];
-  return p ? { ...p, height_cm: num(p.height_cm), step_goal: Number(p.step_goal ?? 10000), rest_timer_s: Number(p.rest_timer_s ?? 90) } : null;
+  return p ? { ...p, height_cm: num(p.height_cm), step_goal: Number(p.step_goal ?? 10000), rest_timer_s: Number(p.rest_timer_s ?? 90), ai_daily_cap: Number(p.ai_daily_cap ?? 40) } : null;
 }
 
 export async function fetchGoals(sb: SupabaseClient): Promise<Goal[]> {
@@ -93,7 +95,7 @@ export async function setDayStatus(sb: SupabaseClient, date: string, status: Day
 }
 
 export interface OnboardingSave {
-  profile: Omit<Profile, "user_id" | "step_goal" | "rest_timer_s" | "onboarded_at">;
+  profile: Omit<Profile, "user_id" | "step_goal" | "rest_timer_s" | "ai_daily_cap" | "onboarded_at">;
   weightKg: number;
   goal: Goal;
   today: string;

@@ -112,13 +112,13 @@ Your app's address is public, so turn off new sign-ups now that your account exi
 
 ## Step 6: Set up the database tables (do this again after each stage that changes the database)
 
-This creates Karori's tables and their security rules. Stages 1 to 4 change the database. Running it again is safe: steps that are already done are skipped.
+This creates Karori's tables and their security rules. Stages 1 to 5 change the database. Running it again is safe: steps that are already done are skipped.
 
 1. Open `supabase/manual/setup.sql` on GitHub and click **Copy raw file** (the two-squares icon next to **Raw**).
 2. Open your project's SQL Editor: `https://supabase.com/dashboard/project/<your-project-id>/sql/new`.
 3. Click into the editor, paste (**Ctrl/Cmd + V**), then click **Run**.
 4. If Supabase warns that a table has no Row Level Security, choose **Run and enable RLS**. (That's Karori's private bookkeeping table, which visitors can't reach anyway.)
-5. ✅ The results show a row for each setup step: `20261129000001_food_logging`, `20261130000001_goals_and_score`, `20261130000002_steps_and_shortcut` and `20261130000003_gym`.
+5. ✅ The results show a row for each setup step: `20261129000001_food_logging`, `20261130000001_goals_and_score`, `20261130000002_steps_and_shortcut`, `20261130000003_gym` and `20261130000004_ai_and_checkins`.
 
 > If Karori shows **"Database update needed"** at the bottom of the screen, this step is the fix.
 
@@ -158,6 +158,21 @@ Web apps can't read Apple Health, so a Shortcut on your iPhone sends your steps 
 > Optional: make the same automation for 13:00 and 18:00 to see your steps during the day. You can always type or change steps by hand: tap the Steps tile on Today.
 > Smart scale? The same recipe sends weight: Type **Weight** (no Group By), **Calculate Statistics → Average**, the weight address from the same screen, and a Number field named `kg`.
 
+## Step 9: Turn on the AI features (Anthropic key)
+
+AI photo, "Describe a meal" and label scans use Claude, through your own Anthropic account. It's pay-as-you-go: each estimate costs a few US cents.
+
+1. Go to **console.anthropic.com** and sign up (or log in).
+2. **Billing** → add a small amount of prepaid credit (for example $5).
+3. **Limits** (or **Spend limits**) → set a **monthly spend limit** you're comfortable with (for example $5). This is your safety net: Anthropic stops at that amount.
+4. **API keys** → **Create key**, name it `Karori`, and copy it. You'll only see it once.
+5. **Vercel** → your project → **Settings** → **Environment Variables** → **Key** `ANTHROPIC_API_KEY`, paste the key as the **Value** → **Save**.
+6. **Deployments** → **⋯** next to the newest one → **Redeploy**.
+
+✅ In Karori, tap **＋** → **Describe a meal (AI)**, type `two eggs and toast`, tap **Estimate**, and a review appears.
+
+> Karori also limits itself to **40 AI requests a day** (change it in **Me → Daily AI limit**). It uses Claude Opus 5.5 by default; to use another model, add `ANTHROPIC_MODEL` on Vercel (for example `claude-sonnet-5-5`, which costs less).
+
 ---
 
 ## Troubleshooting
@@ -173,6 +188,8 @@ Web apps can't read Apple Health, so a Shortcut on your iPhone sends your steps 
 | The app didn't update after a change | Close Karori completely (swipe it away in the app switcher) and open it again. |
 | The Shortcut says **"Missing token"** or **"not valid"** | Check the header: key `Authorization`, value `Bearer` + a space + your key. If the key was revoked or lost, make a new one in **Me → Apple Health** and paste it into the Shortcut. |
 | The Shortcut says **"needs the stage 3 update"** | Run step 6 again (copy, paste, Run). |
+| AI says **"isn't set up yet"** | Add `ANTHROPIC_API_KEY` on Vercel and redeploy (step 9). |
+| AI says **"out of credit"** or the key isn't working | Add credit or make a new key in the Anthropic Console, update it on Vercel, redeploy. |
 | Supabase says the project is **paused** | Free projects pause after about a week of no use. Open the Supabase dashboard → **Restore project**. Using Karori regularly keeps it awake. |
 
 ---
@@ -185,8 +202,8 @@ Web apps can't read Apple Health, so a Shortcut on your iPhone sends your steps 
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Vercel (and `.env.local`) | Public key for login + data (safe to expose: the database's security rules protect your data) | 0 |
 | `USDA_API_KEY` | Vercel only (secret) | Generic foods database | 1 |
 | `OFF_USER_AGENT` | Vercel only | Identifies the app to Open Food Facts | 1 |
-| `ANTHROPIC_API_KEY` | Vercel only (secret) | AI meal estimates | 5 |
-| `ANTHROPIC_MODEL` | Vercel only | Which Claude model the AI features use | 5 |
+| `ANTHROPIC_API_KEY` | Vercel only (secret) | AI meal estimates and label scans | 5 |
+| `ANTHROPIC_MODEL` | Vercel only (optional) | Which Claude model the AI features use (default `claude-opus-5-5`) | 5 |
 
 `.env.example` lists them all with no real values.
 
