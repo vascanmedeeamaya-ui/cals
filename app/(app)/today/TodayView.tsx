@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Dumbbell, Footprints } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useLog } from "@/components/food/LogProvider";
@@ -9,6 +9,7 @@ import { MealMenuSheet } from "@/components/food/MealMenuSheet";
 import { PortionSheet } from "@/components/food/PortionSheet";
 import { QuickAddSheet } from "@/components/food/QuickAddSheet";
 import { InstallHint } from "@/components/pwa/InstallHint";
+import { BodyTiles } from "@/components/body/BodyTiles";
 import { DayComplete } from "@/components/score/DayComplete";
 import { WeekCard } from "@/components/score/WeekCard";
 import { Card } from "@/components/ui/Card";
@@ -178,30 +179,7 @@ export function TodayView() {
 
         {connected && <WeekCard data={scoreData} />}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Card className="flex items-center gap-3">
-            <EnsoRing progress={0} size={48} width={7} seed={5} color="var(--color-steps)" trackOpacity={0.3} label="Steps: none yet">
-              <Footprints size={17} strokeWidth={1.8} className="text-steps" aria-hidden />
-            </EnsoRing>
-            <div>
-              <p className="text-[13px] font-semibold text-steps">
-                Steps <Jp>歩数</Jp>
-              </p>
-              <p className="tabular text-[17px] font-semibold">—</p>
-            </div>
-          </Card>
-          <Card className="flex items-center gap-3">
-            <EnsoRing progress={0} size={48} width={7} seed={9} color="var(--color-gym)" trackOpacity={0.3} label="Gym: no workout yet">
-              <Dumbbell size={17} strokeWidth={1.8} className="text-gym" aria-hidden />
-            </EnsoRing>
-            <div>
-              <p className="text-[13px] font-semibold text-gym">
-                Gym <Jp>稽古</Jp>
-              </p>
-              <p className="text-[15px] text-label-2">No workout</p>
-            </div>
-          </Card>
-        </div>
+        {connected && date && today && <BodyTiles date={date} today={today} />}
 
         <section aria-label="Meals" className="space-y-3">
           {connected && slotsQuery.isLoading

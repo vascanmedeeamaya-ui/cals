@@ -11,7 +11,7 @@ export const EMAIL = "me@example.com";
 export const PASSWORD = "correct-horse-battery";
 
 type Row = Record<string, unknown>;
-export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status", Row[]>;
+export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status" | "steps_daily" | "api_tokens", Row[]>;
 
 function fakeJwt(payload: Record<string, unknown>): string {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -125,6 +125,8 @@ export interface FakeOptions {
   onboarded?: boolean;
   /** Pretend the database hasn't had the stage 2 update (those tables don't exist). */
   missingStage2?: boolean;
+  /** Pretend the database hasn't had the stage 3 update (steps and Shortcut keys). */
+  missingStage3?: boolean;
 }
 
 /** All of the log, added up per day (like the daily_totals view). */
@@ -141,10 +143,11 @@ function dailyTotals(entries: Row[]): Row[] {
 }
 
 const STAGE2 = new Set(["profiles", "goal_history", "weigh_ins", "day_status", "daily_totals"]);
+const STAGE3 = new Set(["steps_daily", "api_tokens"]);
 
 export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promise<Fake> {
-  const { onboarded = true, missingStage2 = false } = options;
-  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [] };
+  const { onboarded = true, missingStage2 = false, missingStage3 = false } = options;
+  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [], steps_daily: [], api_tokens: [] };
   if (onboarded) {
     tables.profiles.push({ user_id: USER.id, sex: "female", birthdate: "2000-06-15", height_cm: 165, activity_level: "moderate", country_code: "RO", timezone: "UTC", step_goal: 10000, onboarded_at: new Date().toISOString() });
     tables.goal_history.push({ id: "goal-seeded", user_id: USER.id, ...SEEDED_GOAL });
@@ -179,7 +182,7 @@ export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promi
       return json(200, tables.meal_slots);
     }
     const name = url.pathname.replace("/rest/v1/", "");
-    if (missingStage2 && STAGE2.has(name)) {
+    if ((missingStage2 && STAGE2.has(name)) || (missingStage3 && STAGE3.has(name))) {
       return json(404, { code: "PGRST205", message: `Could not find the table 'public.${name}' in the schema cache` });
     }
     if (name === "daily_totals") return json(200, applyQuery(dailyTotals(tables.log_entries), url.searchParams));

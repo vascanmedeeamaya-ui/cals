@@ -37,7 +37,7 @@ export default defineConfig({
     },
     {
       name: "iphone-food",
-      testMatch: /(food|goals)\.spec\.ts/,
+      testMatch: /(food|goals|body)\.spec\.ts/,
       // Requests made from inside a service worker can't be faked by the tests, so block it here.
       use: { ...iPhone, baseURL: "http://127.0.0.1:3101", serviceWorkers: "block" },
     },

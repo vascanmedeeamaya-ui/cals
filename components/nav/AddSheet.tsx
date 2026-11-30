@@ -11,6 +11,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import { useBody } from "@/components/body/BodyProvider";
 import { useLog } from "@/components/food/LogProvider";
 import { Sheet } from "@/components/ui/Sheet";
 import { cn } from "@/lib/cn";
@@ -21,7 +22,7 @@ interface Action {
   icon: LucideIcon;
   color: string;
   /** What it opens. Actions without one aren't built yet and show their stage. */
-  mode?: "search" | "scan" | "quick";
+  mode?: "search" | "scan" | "quick" | "weight";
   stage?: number;
 }
 
@@ -34,17 +35,19 @@ const PRIMARY: Action[] = [
 const SECONDARY: Action[] = [
   { id: "quick", label: "Quick add calories", icon: Zap, color: "var(--color-carbs)", mode: "quick" },
   { id: "describe", label: "Describe a meal (AI)", icon: MessageSquareText, color: "var(--color-fat)", stage: 5 },
-  { id: "weight", label: "Log weight", icon: Scale, color: "var(--color-steps)", stage: 3 },
+  { id: "weight", label: "Log weight", icon: Scale, color: "var(--color-label)", mode: "weight" },
   { id: "workout", label: "Start workout", icon: Dumbbell, color: "var(--color-gym)", stage: 4 },
 ];
 
 /** The big ＋ button's quick-action sheet. */
 export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { openAdd } = useLog();
+  const { openWeight } = useBody();
   const run = (a: Action) => {
     if (!a.mode) return;
     onClose();
-    openAdd({ mode: a.mode });
+    if (a.mode === "weight") openWeight();
+    else openAdd({ mode: a.mode });
   };
 
   return (

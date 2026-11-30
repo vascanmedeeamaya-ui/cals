@@ -1,13 +1,16 @@
 "use client";
 
-import { CircleCheck, LogOut, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { ChevronRight, CircleCheck, LogOut, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { AnimatePresence } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { AppleHealthSheet } from "@/components/body/AppleHealthSheet";
+import { StepGoalSheet } from "@/components/body/StepGoalSheet";
 import { useLog } from "@/components/food/LogProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
 import { InstallHint } from "@/components/pwa/InstallHint";
+import { useTokens } from "@/lib/data/body-hooks";
 import { useGoals, useLatestWeight, useProfile } from "@/lib/data/goal-hooks";
 import { goalFor } from "@/lib/data/goals";
 import { formatKcal } from "@/lib/food/nutrition";
@@ -21,11 +24,14 @@ export function MeView() {
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
   const [editingGoals, setEditingGoals] = useState(false);
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [stepGoalOpen, setStepGoalOpen] = useState(false);
   const configured = status !== "not-configured";
   const { today } = useLog();
   const profile = useProfile();
   const goals = useGoals();
   const weight = useLatestWeight();
+  const tokens = useTokens(status === "signed-in");
   const goal = today && goals.data ? goalFor(goals.data, today) : null;
   const p = profile.data;
   const countryName = (() => {
@@ -102,11 +108,23 @@ export function MeView() {
           </button>
         )}
 
+        {status === "signed-in" && p?.onboarded_at && (
+          <Group title="Steps & Apple Health" jp="歩数">
+            <ButtonRow label="Daily step goal" value={<span data-testid="me-step-goal">{p.step_goal.toLocaleString("en")}</span>} onClick={() => setStepGoalOpen(true)} />
+            <ButtonRow
+              label="Apple Health"
+              value={tokens.data?.some((t) => t.last_used_at) ? "Connected" : tokens.data?.length ? "Key made" : "Connect"}
+              onClick={() => setHealthOpen(true)}
+              testId="me-apple-health"
+            />
+          </Group>
+        )}
+
         <InstallHint variant="card" />
 
         <Group title="Coming next" jp="近日">
-          <Row label="Weight trend & Apple Health steps" value="Stage 3" />
           <Row label="Gym log" value="Stage 4" />
+          <Row label="AI photo & adaptive targets" value="Stage 5" />
           <Row label="Export my data" value="Stage 6" />
         </Group>
 
@@ -126,6 +144,8 @@ export function MeView() {
         </p>
       </div>
 
+      <AppleHealthSheet open={healthOpen} onClose={() => setHealthOpen(false)} />
+      <StepGoalSheet open={stepGoalOpen} onClose={() => setStepGoalOpen(false)} />
       <AnimatePresence>
         {editingGoals && today && (
           <Onboarding
@@ -158,5 +178,17 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
       <span className="shrink-0 whitespace-nowrap">{label}</span>
       <span className="min-w-0 truncate text-right text-label-2">{value}</span>
     </div>
+  );
+}
+
+function ButtonRow({ label, value, onClick, testId }: { label: string; value: React.ReactNode; onClick: () => void; testId?: string }) {
+  return (
+    <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center justify-between gap-4 px-4 py-3 text-left text-[17px] active:bg-surface-2" data-testid={testId}>
+      <span className="shrink-0 whitespace-nowrap">{label}</span>
+      <span className="flex min-w-0 items-center gap-1 text-label-2">
+        <span className="truncate">{value}</span>
+        <ChevronRight size={18} className="shrink-0 text-label-3" aria-hidden />
+      </span>
+    </button>
   );
 }

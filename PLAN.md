@@ -41,7 +41,7 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
 | Offline storage | `dexie` | 4.4.x |
 | PWA / service worker | `serwist` runtime + Serwist's Next.js caching rules (`@serwist/turbopack/worker`), bundled by a small esbuild script into `public/sw.js`. (Serwist's Turbopack route handler doesn't support Cache Components yet.) | 9.6.x |
 | Barcode (works in iOS Safari) | `barcode-detector` (ZXing-wasm polyfill) | 3.2.x |
-| Charts | `recharts` | 3.11.x |
+| Charts | small custom SVG components (`components/charts`), no chart library: lighter, and drawn to match the app | — |
 | Dates (local timezone) | `date-fns` + `@date-fns/tz` | 4.x / 1.5.x |
 | AI | `@anthropic-ai/sdk` | 1.14.x |
 | Tests | `vitest`, `@playwright/test` (Chromium with iPhone 15 emulation; WebKit isn't available in this build environment) | 5.x, 1.63.x |
@@ -87,8 +87,8 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 | `saved_meals` + `saved_meal_items` | "My usual breakfast" | name; food_id + grams |
 | `day_status` | "Day complete" toggle | log_date, is_complete |
 | `weigh_ins` | weight | measured_on (one per day, latest wins), weight_kg, source (manual/shortcut) |
-| `steps_daily` | steps | day, steps, source (manual/shortcut) |
-| `api_tokens` | Shortcut tokens | token_hash, label, last_used_at, revoked_at |
+| `steps_daily` | steps | day, steps, source (manual/shortcut), updated_at |
+| `api_tokens` | Shortcut keys | token_hash (SHA-256, write-only from the app), hint (last 4 characters), label, last_used_at, revoked_at. The ingest functions `ingest_steps` / `ingest_weight` (security definer) check the hash, so no service key is needed |
 | `exercises` | library (about 100 seeded + my custom ones) | name, muscle_group, equipment, kind (weight_reps/bodyweight_reps/timed) |
 | `routines` + `routine_exercises` | "Push Day" | sort_order, target_sets, target_reps, rest_s |
 | `workouts` | sessions | started_at, ended_at, routine_id, notes, kind (full/checkin), status (in_progress/finished) |

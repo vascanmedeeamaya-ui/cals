@@ -5,8 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { BodyProvider } from "@/components/body/BodyProvider";
 import { LogProvider, useLog } from "@/components/food/LogProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
+import { useSteps } from "@/lib/data/body-hooks";
 import { useProfile } from "@/lib/data/goal-hooks";
 import { AddSheet } from "./AddSheet";
 import { TabBar } from "./TabBar";
@@ -38,12 +40,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LogProvider>
-      <OnboardingGate>
-        <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
-        {status === "not-configured" && <SetupPill />}
-        <TabBar onAdd={() => setAddOpen(true)} />
-        <AddSheet open={addOpen} onClose={closeAdd} />
-      </OnboardingGate>
+      <BodyProvider>
+        <OnboardingGate>
+          <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
+          {status === "not-configured" && <SetupPill />}
+          <TabBar onAdd={() => setAddOpen(true)} />
+          <AddSheet open={addOpen} onClose={closeAdd} />
+        </OnboardingGate>
+      </BodyProvider>
     </LogProvider>
   );
 }
@@ -53,22 +57,29 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const { today } = useLog();
   const profile = useProfile();
+  const steps = useSteps(); // a stage 3 table: tells us if that update is missing
   if (status !== "signed-in") return children;
   // No loading screen here on purpose: if loading the profile fails and is retried,
   // swapping screens would unmount and remount the page in a loop.
   if (profile.error) {
     // Usually: the database hasn't had this stage's update yet. Keep the app usable.
-    const missing = /relation|does not exist|schema cache|not find the table/i.test(profile.error.message);
     return (
       <>
         {children}
-        {missing && <DbUpdatePill />}
+        {isMissingTable(profile.error) && <DbUpdatePill />}
       </>
     );
   }
   if (profile.isSuccess && !profile.data?.onboarded_at && today) return <Onboarding today={today} onDone={() => {}} />;
-  return children;
+  return (
+    <>
+      {children}
+      {steps.error && isMissingTable(steps.error) && <DbUpdatePill />}
+    </>
+  );
 }
+
+const isMissingTable = (error: Error) => /relation|does not exist|schema cache|not find the table/i.test(error.message);
 
 function DbUpdatePill() {
   return (

@@ -210,6 +210,7 @@ test("Progress → Scores lists past weeks and streaks", async ({ page }) => {
   for (let d = thisMonday; d < today(); d = addDays(d, 1)) seedEntry(fake, d, 1950, 150);
   await login(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Progress" }).click();
+  await page.getByRole("tab", { name: "Scores" }).click();
 
   const history = page.getByTestId("score-history");
   await expect(history).toBeVisible();

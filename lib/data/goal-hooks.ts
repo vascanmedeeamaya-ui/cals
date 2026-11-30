@@ -48,6 +48,16 @@ export function useDayStatuses(from: string | null, to: string | null) {
   });
 }
 
+/** What I ate per day (from the daily_totals view), for a range of days. */
+export function useDailyTotals(from: string | null, to: string | null) {
+  return useQuery({
+    queryKey: goalKeys.totals(from ?? "", to ?? ""),
+    queryFn: () => api.fetchDailyTotals(sb(), from!, to!),
+    enabled: useReady() && !!from && !!to,
+    placeholderData: (previous) => previous,
+  });
+}
+
 export interface ScoreData {
   /** Weekly scores, oldest first; the last one is this week (so far). */
   weeks: WeekScore[];

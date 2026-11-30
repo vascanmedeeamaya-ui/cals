@@ -112,13 +112,13 @@ Your app's address is public, so turn off new sign-ups now that your account exi
 
 ## Step 6: Set up the database tables (do this again after each stage that changes the database)
 
-This creates Karori's tables and their security rules. Stages 1 and 2 change the database. Running it again is safe: steps that are already done are skipped.
+This creates Karori's tables and their security rules. Stages 1, 2 and 3 change the database. Running it again is safe: steps that are already done are skipped.
 
 1. Open `supabase/manual/setup.sql` on GitHub and click **Copy raw file** (the two-squares icon next to **Raw**).
 2. Open your project's SQL Editor: `https://supabase.com/dashboard/project/<your-project-id>/sql/new`.
 3. Click into the editor, paste (**Ctrl/Cmd + V**), then click **Run**.
 4. If Supabase warns that a table has no Row Level Security, choose **Run and enable RLS**. (That's Karori's private bookkeeping table, which visitors can't reach anyway.)
-5. ✅ The results show a row for each setup step: `20261129000001_food_logging` and `20261130000001_goals_and_score`.
+5. ✅ The results show a row for each setup step: `20261129000001_food_logging`, `20261130000001_goals_and_score` and `20261130000002_steps_and_shortcut`.
 
 > If Karori shows **"Database update needed"** at the bottom of the screen, this step is the fix.
 
@@ -131,6 +131,32 @@ The free USDA key (from **api.data.gov/signup**, sent by email) powers searches 
 3. **Deployments** → **⋯** next to the newest one → **Redeploy**.
 
 ✅ In Karori, tap **＋** → **Search**, type `banana`, and "Generic foods" shows results.
+
+## Step 8: Send your steps from Apple Health (iPhone Shortcut)
+
+Web apps can't read Apple Health, so a Shortcut on your iPhone sends your steps to Karori every night. Karori shows the same steps (with copy buttons) in **Me → Apple Health**.
+
+**8.1 Make your key**
+
+1. In Karori: **Me** → **Apple Health** → **Make my key**.
+2. Keep that screen open: you'll copy the **key** and the **steps address** from it. The key is shown only once. If you lose it, make a new one (and revoke the old one there).
+
+**8.2 Build the automation** (in the **Shortcuts** app)
+
+1. **Automation** tab (bottom) → **+** → **Time of Day**.
+2. Choose **23:30**, **Daily**, and **Run Immediately** → **Next** → **New Blank Automation**.
+3. Add the action **Find Health Samples**. Set Type to **Steps**, Start Date **is today**, and Group By **Day**.
+4. Add **Calculate Statistics** → **Sum**.
+5. Add **Get Contents of URL**. Paste the steps address as the URL, then tap **Show More**:
+   - Method: **POST**
+   - Headers → **Add new header**: key `Authorization`, value `Bearer`, a space, then paste your key
+   - Request Body: **JSON** → **Add new field** → **Number**: key `steps`, value: tap it and choose **Statistics**
+6. Tap **Done**.
+
+✅ **Check:** open the automation and tap ▶ to run it once. In Karori, today's **Steps** tile shows your steps, and **Me → Apple Health** shows the key as used.
+
+> Optional: make the same automation for 13:00 and 18:00 to see your steps during the day. You can always type or change steps by hand: tap the Steps tile on Today.
+> Smart scale? The same recipe sends weight: Type **Weight** (no Group By), **Calculate Statistics → Average**, the weight address from the same screen, and a Number field named `kg`.
 
 ---
 
@@ -145,6 +171,8 @@ The free USDA key (from **api.data.gov/signup**, sent by email) powers searches 
 | **"New accounts are turned off"** | Sign-ups were turned off before your account was created. Turn them on (step 5), create the account, then turn them off again. |
 | Logged in in Safari, but the app asks me to log in | Expected: they're separate on iPhone. Log in inside the Home Screen app (your saved password fills in). |
 | The app didn't update after a change | Close Karori completely (swipe it away in the app switcher) and open it again. |
+| The Shortcut says **"Missing token"** or **"not valid"** | Check the header: key `Authorization`, value `Bearer` + a space + your key. If the key was revoked or lost, make a new one in **Me → Apple Health** and paste it into the Shortcut. |
+| The Shortcut says **"needs the stage 3 update"** | Run step 6 again (copy, paste, Run). |
 | Supabase says the project is **paused** | Free projects pause after about a week of no use. Open the Supabase dashboard → **Restore project**. Using Karori regularly keeps it awake. |
 
 ---
