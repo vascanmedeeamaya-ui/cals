@@ -84,7 +84,7 @@ Secrets live only in server-side environment variables. **The Anthropic, USDA an
 - Layered near-black backgrounds like iOS (pure black base, slightly lighter cards for elevation), the system font stack (`-apple-system`, SF Pro), generous rounded corners, iOS-style bottom sheets, smooth spring animations.
 - Big **Activity-style rings**: calories remaining as the main ring, steps as a ring.
 - Each macro gets **one fixed color, used everywhere**: calories, protein, carbs, fat.
-- **Fun, but tasteful:** a logging-streak flame counter, a gentle sakura-petal shower when I hit an A week or set a gym PR, small badges ("Protein streak: 5 days"), playful empty states. Respect `prefers-reduced-motion`.
+- **Fun, but tasteful:** a logging-streak flame counter, a gentle sakura-petal shower when I hit an A week or set a gym PR (and a few petals when I finish logging a day), small badges ("Protein streak: 5 days"), playful empty states. Respect `prefers-reduced-motion`.
 - Light mode is optional (nice-to-have in a later phase); dark is the priority.
 - Accessibility: tap targets ≥44px, good contrast, VoiceOver labels.
 

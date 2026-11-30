@@ -146,6 +146,7 @@ test("marking today complete counts it toward this week's score (and can be undo
 
   await page.getByTestId("mark-complete").click();
   await expect(page.getByTestId("day-complete")).toBeVisible();
+  await expect(page.getByTestId("hanafubuki")).toBeAttached(); // a few petals for a completed day
   await expect(page.getByTestId("week-score")).toContainText("1 day");
   await expect(page.getByTestId("week-grade")).toHaveText("A+");
   expect(fake.tables.day_status).toEqual([expect.objectContaining({ log_date: today(), status: "complete" })]);
@@ -153,6 +154,8 @@ test("marking today complete counts it toward this week's score (and can be undo
   await page.getByTestId("day-complete").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByTestId("mark-complete")).toBeVisible();
   await expect(page.getByTestId("week-card")).toContainText("Your score starts once a day is complete");
+  // The small shower tidies itself away after about 5 seconds.
+  await expect(page.getByTestId("hanafubuki")).not.toBeAttached({ timeout: 8_000 });
 });
 
 test("last week's recap appears on Today, explains the score, and goes away once seen", async ({ page }) => {

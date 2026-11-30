@@ -2,6 +2,7 @@
 
 import { CircleCheck } from "lucide-react";
 import { Jp } from "@/components/ui/Jp";
+import { celebrate } from "@/lib/celebrate";
 import { isComplete, type DayStatus } from "@/lib/score";
 
 /**
@@ -31,7 +32,10 @@ export function DayComplete({ date, today, entries, status, onChange }: { date: 
   return (
     <button
       type="button"
-      onClick={() => onChange(autoCounts ? null : "complete")}
+      onClick={() => {
+        onChange(autoCounts ? null : "complete");
+        celebrate("small"); // a few petals for a completed day
+      }}
       className="flex w-full items-center gap-3 rounded-[var(--radius-card)] bg-surface px-4 py-3.5 text-left ring-1 ring-hairline active:bg-surface-2"
       data-testid="mark-complete"
     >

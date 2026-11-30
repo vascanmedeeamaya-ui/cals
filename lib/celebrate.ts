@@ -18,11 +18,15 @@ const COLORS: [string, string][] = [
   ["#f1d9d6", "#d9a9a2"], // Karori's sakura-nezumi
 ];
 
-const PETALS = 46;
-const FIRST_GUST = 12; // petals already falling when the shower starts
-const SPAWN_MS = 2600; // the rest arrive over this long
-const FADE_FROM_MS = 6800; // then everything fades out gently…
-const END_MS = 8200; // …and is gone by here
+/** "full" for great weeks and personal records; "small" for a completed day. */
+export type ShowerSize = "full" | "small";
+
+const SHOWERS: Record<ShowerSize, { petals: number; firstGust: number; spawnMs: number; fadeFromMs: number; endMs: number }> = {
+  // petals: how many · firstGust: already falling when it starts · spawnMs: the rest arrive over this long ·
+  // fadeFromMs → endMs: then everything fades out gently and is gone.
+  full: { petals: 46, firstGust: 12, spawnMs: 2600, fadeFromMs: 6800, endMs: 8200 },
+  small: { petals: 16, firstGust: 5, spawnMs: 1200, fadeFromMs: 4200, endMs: 5400 },
+};
 
 interface Petal {
   bornMs: number;
@@ -61,8 +65,9 @@ function makePetal(width: number, height: number, bornMs: number, inGust: boolea
   };
 }
 
-/** A gentle shower of sakura petals over the whole screen (about 8 seconds). */
-export function celebrate() {
+/** A gentle shower of sakura petals over the whole screen (about 8 seconds; 5 for a small one). */
+export function celebrate(size: ShowerSize = "full") {
+  const { petals: PETALS, firstGust: FIRST_GUST, spawnMs: SPAWN_MS, fadeFromMs: FADE_FROM_MS, endMs: END_MS } = SHOWERS[size];
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   const width = window.innerWidth;
