@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Search, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Field, FormError, PrimaryButton } from "@/components/ui/Form";
 import { Jp } from "@/components/ui/Jp";
 import { Sheet } from "@/components/ui/Sheet";
@@ -12,7 +12,7 @@ import { EQUIPMENT, KINDS, MUSCLES, type Equipment, type Exercise, type Exercise
 /** Pick an exercise from the library (recent ones first), or create my own. */
 export function ExercisePicker({ open, onClose, onPick, title = "Add exercise" }: { open: boolean; onClose: () => void; onPick: (e: Exercise) => void; title?: string }) {
   return (
-    <Sheet open={open} onClose={onClose} title={title} jp="種目" testId="exercise-picker">
+    <Sheet open={open} onClose={onClose} title={title} jp="種目" testId="exercise-picker" tall>
       {open && <PickerBody onPick={onPick} />}
     </Sheet>
   );
@@ -24,6 +24,13 @@ function PickerBody({ onPick }: { onPick: (e: Exercise) => void }) {
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState<MuscleGroup | null>(null);
   const [creating, setCreating] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  // A new search or muscle starts the list from the top, so nothing jumps around.
+  const filter = (nextQ: string, nextMuscle: MuscleGroup | null) => {
+    setQ(nextQ);
+    setMuscle(nextMuscle);
+    root.current?.closest("[data-sheet-body]")?.scrollTo({ top: 0 });
+  };
 
   const all = useMemo(() => exercises.data ?? [], [exercises.data]);
   const recent = useMemo(() => {
@@ -39,47 +46,52 @@ function PickerBody({ onPick }: { onPick: (e: Exercise) => void }) {
   if (creating) return <CreateExercise initialName={q.trim()} onCancel={() => setCreating(false)} onCreated={onPick} />;
 
   return (
-    <div className="space-y-3">
-      <div className="relative">
-        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-label-3" aria-hidden />
-        <input
-          type="search"
-          aria-label="Search exercises"
-          placeholder="Search exercises"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="h-12 w-full rounded-2xl bg-surface-2 pl-11 pr-10 text-[17px] outline-none placeholder:text-label-3 focus:ring-2 focus:ring-brand [&::-webkit-search-cancel-button]:hidden"
-        />
-        {q && (
-          <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-label-3">
-            <X size={16} />
-          </button>
-        )}
-      </div>
-      <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none]" role="radiogroup" aria-label="Muscle group">
-        <Chip active={!muscle} onClick={() => setMuscle(null)}>
-          All
-        </Chip>
-        {(Object.keys(MUSCLES) as MuscleGroup[]).map((m) => (
-          <Chip key={m} active={muscle === m} onClick={() => setMuscle(muscle === m ? null : m)}>
-            {MUSCLES[m].label}
-          </Chip>
-        ))}
-      </div>
-
-      {exercises.isLoading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-surface-2" />
-      ) : (
-        <>
-          {!needle && !muscle && recent.length > 0 && <ExerciseList title="Recent" items={recent} onPick={onPick} />}
-          <ExerciseList title={needle || muscle ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : "All exercises"} items={shown} onPick={onPick} />
-          {!exact && (
-            <button type="button" onClick={() => setCreating(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-surface-2 text-[16px] font-semibold text-brand active:bg-surface-3" data-testid="create-exercise">
-              <Plus size={18} aria-hidden /> {needle ? `Create “${q.trim()}”` : "Create an exercise"}
+    <div ref={root}>
+      {/* Search and muscles stay at the top while the list scrolls underneath. */}
+      <div className="sticky top-0 z-10 -mx-4 space-y-3 bg-surface px-4 pb-3" data-testid="picker-filters">
+        <div className="relative">
+          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-label-3" aria-hidden />
+          <input
+            type="search"
+            aria-label="Search exercises"
+            placeholder="Search exercises"
+            value={q}
+            onChange={(e) => filter(e.target.value, muscle)}
+            className="h-12 w-full rounded-2xl bg-surface-2 pl-11 pr-10 text-[17px] outline-none placeholder:text-label-3 focus:ring-2 focus:ring-brand [&::-webkit-search-cancel-button]:hidden"
+          />
+          {q && (
+            <button type="button" onClick={() => filter("", muscle)} aria-label="Clear search" className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-label-3">
+              <X size={16} />
             </button>
           )}
-        </>
-      )}
+        </div>
+        <div className="-mx-4 flex gap-1.5 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none]" role="radiogroup" aria-label="Muscle group">
+          <Chip active={!muscle} onClick={() => filter(q, null)}>
+            All
+          </Chip>
+          {(Object.keys(MUSCLES) as MuscleGroup[]).map((m) => (
+            <Chip key={m} active={muscle === m} onClick={() => filter(q, muscle === m ? null : m)}>
+              {MUSCLES[m].label}
+            </Chip>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-3">
+        {exercises.isLoading ? (
+          <div className="h-40 animate-pulse rounded-2xl bg-surface-2" />
+        ) : (
+          <>
+            {!needle && !muscle && recent.length > 0 && <ExerciseList title="Recent" items={recent} onPick={onPick} />}
+            <ExerciseList title={needle || muscle ? `${shown.length} ${shown.length === 1 ? "match" : "matches"}` : "All exercises"} items={shown} onPick={onPick} />
+            {!exact && (
+              <button type="button" onClick={() => setCreating(true)} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-surface-2 text-[16px] font-semibold text-brand active:bg-surface-3" data-testid="create-exercise">
+                <Plus size={18} aria-hidden /> {needle ? `Create “${q.trim()}”` : "Create an exercise"}
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useDragControls } from "motion/react";
 import { useEffect, useId, type ReactNode } from "react";
 import { useScrollLock } from "@/components/hooks/useScrollLock";
 import { overlayStyle, useVisualViewport } from "@/components/hooks/useVisualViewport";
+import { cn } from "@/lib/cn";
 import { Jp } from "./Jp";
 
 interface SheetProps {
@@ -16,6 +17,8 @@ interface SheetProps {
   /** Shown on the right of the title row. */
   headerRight?: ReactNode;
   testId?: string;
+  /** Always nearly full height, so it doesn't grow and shrink while a list inside is filtered. */
+  tall?: boolean;
 }
 
 /**
@@ -23,7 +26,7 @@ interface SheetProps {
  * (Only the handle/title area drags, so typing and scrolling inside work normally.)
  * While open, the page behind is frozen, and the sheet stays above the keyboard.
  */
-export function Sheet({ open, onClose, title, jp, children, headerRight, testId }: SheetProps) {
+export function Sheet({ open, onClose, title, jp, children, headerRight, testId, tall }: SheetProps) {
   const titleId = useId();
   const drag = useDragControls();
   const viewport = useVisualViewport();
@@ -56,7 +59,7 @@ export function Sheet({ open, onClose, title, jp, children, headerRight, testId 
             aria-modal="true"
             aria-labelledby={titleId}
             data-testid={testId}
-            className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[92%] max-w-lg flex-col rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline"
+            className={cn("absolute inset-x-0 bottom-0 mx-auto flex max-h-[92%] max-w-lg flex-col rounded-t-[1.75rem] bg-surface pb-safe shadow-2xl ring-1 ring-hairline", tall && "h-[92%]")}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
@@ -82,7 +85,10 @@ export function Sheet({ open, onClose, title, jp, children, headerRight, testId 
                 {headerRight}
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">{children}</div>
+            {/* Scrolls up and down only, never sideways. */}
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pb-4" data-sheet-body>
+              {children}
+            </div>
           </motion.div>
         </div>
       )}

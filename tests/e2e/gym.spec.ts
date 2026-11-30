@@ -269,3 +269,34 @@ test("without the stage 4 database update, the app still works and says what to 
   await expect(page.getByTestId("db-update-pill")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("day-left")).toBeVisible();
 });
+
+test("the exercise list stays calm: same height while filtering, search pinned on top, no sideways wobble", async ({ page }) => {
+  const fake = await fakeSupabase(page);
+  const muscles = ["chest", "back", "quads", "shoulders", "biceps", "core"];
+  for (let i = 0; i < 60; i++) fake.tables.exercises.push({ id: `x${i}`, name: `Exercise ${i}`, muscle_group: muscles[i % muscles.length], equipment: "dumbbell", kind: "weight_reps" } as never);
+  await login(page);
+  await nav(page).getByRole("link", { name: "Gym" }).click();
+  await page.getByTestId("exercise-library").click();
+  const sheet = page.getByTestId("exercise-picker");
+  const body = sheet.locator("[data-sheet-body]");
+  const search = sheet.getByLabel("Search exercises");
+  await expect(sheet.getByTestId("exercise-option").first()).toBeVisible();
+  await page.waitForTimeout(500); // let it finish sliding up
+  const before = (await sheet.boundingBox())!;
+  const searchAt = (await search.boundingBox())!.y;
+
+  // Scrolled far down: the search bar is still right there.
+  await body.evaluate((el) => (el.scrollTop = 1200));
+  await expect.poll(async () => (await search.boundingBox())!.y).toBe(searchAt);
+  // Only up and down, never sideways.
+  expect(await body.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+  // Picking a muscle starts the list from the top; one result doesn't shrink the panel.
+  await sheet.getByRole("radio", { name: "Chest" }).click();
+  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBe(0);
+  await search.fill("bench");
+  await expect(sheet.getByTestId("exercise-option")).toHaveCount(1);
+  const after = (await sheet.boundingBox())!;
+  expect(Math.round(after.y)).toBe(Math.round(before.y));
+  expect(Math.round(after.height)).toBe(Math.round(before.height));
+});
