@@ -121,7 +121,7 @@ test("no signal at the gym: Finish keeps the workout on the phone, and it saves 
 
   fake.down = true;
   await page.getByTestId("finish-workout").click();
-  await expect(page.getByText("No internet right now", { exact: false })).toBeVisible();
+  await expect(page.getByText("Your workout is safe on this phone", { exact: false })).toBeVisible();
   expect(fake.tables.workouts).toHaveLength(0);
   await page.getByRole("button", { name: "Minimize workout" }).click();
   await expect(page.getByTestId("resume-banner")).toContainText("waiting to save");

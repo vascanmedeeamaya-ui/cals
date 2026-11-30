@@ -234,8 +234,10 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 function saveProblem(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   const offline = typeof navigator !== "undefined" && !navigator.onLine;
-  if (offline || /load failed|failed to fetch|network|internet|timed? ?out|abort/i.test(msg)) {
-    return "No internet right now. Your workout is safe on this phone and saves by itself once you're back online.";
+  if (offline) return "No internet right now. Your workout is safe on this phone and saves by itself once you're back online.";
+  if (/load failed|failed to fetch|network|internet|timed? ?out|abort/i.test(msg)) {
+    // The phone says it's online, so include the technical reason (it helps find the cause).
+    return `Couldn't reach the database (${msg.slice(0, 80)}). Your workout is safe on this phone; it tries again by itself.`;
   }
   if (/schema cache|does not exist|not find the table/i.test(msg)) return "Your database needs the stage 4 update first (SETUP.md, step 6). Your workout is safe on this phone.";
   return `Couldn't save (${msg.slice(0, 120)}). Your workout is safe on this phone; tap Finish to try again.`;
