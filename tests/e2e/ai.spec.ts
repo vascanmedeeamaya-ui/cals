@@ -21,6 +21,19 @@ test.beforeEach(async ({ page }) => {
   await fakeFoodApis(page);
 });
 
+test("without an Anthropic key, the AI buttons don't appear at all", async ({ page }) => {
+  await fakeSupabase(page);
+  await login(page);
+  await nav(page).getByRole("button", { name: "Add" }).click();
+  await expect(page.getByTestId("add-scan")).toBeVisible();
+  await expect(page.getByTestId("add-quick")).toBeVisible();
+  await expect(page.getByTestId("add-photo")).toHaveCount(0);
+  await expect(page.getByTestId("add-describe")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await nav(page).getByRole("link", { name: "Me" }).click();
+  await expect(page.getByTestId("me-ai-used")).toHaveCount(0);
+});
+
 test("describe a meal → review every item (amounts rescale live) → log it as AI estimates", async ({ page }) => {
   const fake = await fakeSupabase(page);
   const calls = await fakeAi(page);
@@ -174,6 +187,7 @@ test("'Keep current' leaves the target alone", async ({ page }) => {
 
 test("Me shows today's AI use, and the daily limit can be changed", async ({ page }) => {
   const fake = await fakeSupabase(page);
+  await fakeAi(page);
   fake.tables.ai_usage.push({ user_id: USER.id, day: today(), count: 3 });
   await login(page);
   await nav(page).getByRole("link", { name: "Me" }).click();

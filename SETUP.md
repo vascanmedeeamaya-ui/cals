@@ -158,9 +158,11 @@ Web apps can't read Apple Health, so a Shortcut on your iPhone sends your steps 
 > Optional: make the same automation for 13:00 and 18:00 to see your steps during the day. You can always type or change steps by hand: tap the Steps tile on Today.
 > Smart scale? The same recipe sends weight: Type **Weight** (no Group By), **Calculate Statistics → Average**, the weight address from the same screen, and a Number field named `kg`.
 
-## Step 9: Turn on the AI features (Anthropic key)
+## Step 9 (optional): Turn on the AI features (Anthropic key)
 
-AI photo, "Describe a meal" and label scans use Claude, through your own Anthropic account. It's pay-as-you-go: each estimate costs a few US cents.
+Karori works fully without this. AI photo, "Describe a meal" and label scans use Claude through an Anthropic API account, which is pay-as-you-go and separate from a Claude Pro subscription (each estimate costs a few US cents). Until a key is added, those buttons are hidden.
+
+> Free alternative: ask the Claude app for the calories and macros of your meal, then log them with **＋ → Quick add calories**.
 
 1. Go to **console.anthropic.com** and sign up (or log in).
 2. **Billing** → add a small amount of prepaid credit (for example $5).

@@ -11,7 +11,7 @@ import { AiCapSheet } from "@/components/ai/AiCapSheet";
 import { useLog } from "@/components/food/LogProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
 import { InstallHint } from "@/components/pwa/InstallHint";
-import { useAiUsedToday, useCheckIns } from "@/lib/data/ai";
+import { useAiEnabled, useAiUsedToday, useCheckIns } from "@/lib/data/ai";
 import { useTokens } from "@/lib/data/body-hooks";
 import { useGoals, useLatestWeight, useProfile } from "@/lib/data/goal-hooks";
 import { goalFor } from "@/lib/data/goals";
@@ -38,6 +38,7 @@ export function MeView() {
   const aiUsed = useAiUsedToday(today);
   const checkIns = useCheckIns();
   const lastCheckIn = checkIns.data?.at(-1) ?? null;
+  const aiEnabled = useAiEnabled();
   const goal = today && goals.data ? goalFor(goals.data, today) : null;
   const p = profile.data;
   const countryName = (() => {
@@ -127,9 +128,9 @@ export function MeView() {
         )}
 
         {status === "signed-in" && p?.onboarded_at && (
-          <Group title="AI & adaptive targets" jp="AI">
-            <Row label="AI requests today" value={<span data-testid="me-ai-used">{aiUsed.data ?? 0} of {p.ai_daily_cap}</span>} />
-            <ButtonRow label="Daily AI limit" value={<span data-testid="me-ai-cap">{p.ai_daily_cap}</span>} onClick={() => setAiCapOpen(true)} />
+          <Group title={aiEnabled ? "AI & adaptive targets" : "Adaptive targets"} jp={aiEnabled ? "AI" : "見直し"}>
+            {aiEnabled && <Row label="AI requests today" value={<span data-testid="me-ai-used">{aiUsed.data ?? 0} of {p.ai_daily_cap}</span>} />}
+            {aiEnabled && <ButtonRow label="Daily AI limit" value={<span data-testid="me-ai-cap">{p.ai_daily_cap}</span>} onClick={() => setAiCapOpen(true)} />}
             <Row label="Real maintenance" value={lastCheckIn ? `~${formatKcal(lastCheckIn.est_tdee)} kcal` : "after 2 weeks of logging"} />
           </Group>
         )}

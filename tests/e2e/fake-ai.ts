@@ -27,6 +27,8 @@ export const LABEL: LabelResponse = {
 
 export async function fakeAi(page: Page, o: { meal?: { status: number; body: unknown }; label?: { status: number; body: unknown } } = {}): Promise<AiCalls> {
   const calls: AiCalls = { meal: [], label: [] };
+  // As if the Anthropic key were set up on the server.
+  await page.route("**/api/ai/status", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ enabled: true }) }));
   await page.route("**/api/ai/meal", async (route) => {
     calls.meal.push(route.request().postDataJSON());
     const r = o.meal ?? { status: 200, body: BREAKFAST };

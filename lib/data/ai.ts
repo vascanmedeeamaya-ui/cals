@@ -76,6 +76,20 @@ function sb() {
   return client;
 }
 
+/** Whether the AI features are set up. Until it's known (or if checking fails), they stay hidden. */
+export function useAiEnabled(): boolean {
+  const q = useQuery({
+    queryKey: ["ai_status"],
+    queryFn: async () => {
+      const res = await fetch("/api/ai/status");
+      return res.ok ? ((await res.json()) as { enabled: boolean }).enabled : false;
+    },
+    staleTime: 30 * 60_000,
+    retry: 1,
+  });
+  return q.data === true;
+}
+
 export function useAiUsedToday(today: string | null) {
   const ready = useAuth().status === "signed-in";
   return useQuery({ queryKey: ["ai_usage", today], queryFn: () => fetchAiUsedToday(sb(), today!), enabled: ready && !!today, retry: 1 });

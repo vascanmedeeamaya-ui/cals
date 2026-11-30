@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAi } from "@/components/ai/AiProvider";
+import { useAiEnabled } from "@/lib/data/ai";
 import { useBody } from "@/components/body/BodyProvider";
 import { useLog } from "@/components/food/LogProvider";
 import { useGym } from "@/components/gym/GymProvider";
@@ -47,6 +48,11 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
   const { openWeight } = useBody();
   const { openStart } = useGym();
   const { openAi } = useAi();
+  // AI actions show only once an Anthropic key is set up on the server.
+  const aiEnabled = useAiEnabled();
+  const isAi = (a: Action) => a.mode === "ai_photo" || a.mode === "ai_text";
+  const primary = PRIMARY.filter((a) => aiEnabled || !isAi(a));
+  const secondary = SECONDARY.filter((a) => aiEnabled || !isAi(a));
   const run = (a: Action) => {
     if (!a.mode) return;
     onClose();
@@ -59,8 +65,8 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
 
   return (
     <Sheet open={open} onClose={onClose} title="Add" jp="追加">
-      <div className="grid grid-cols-3 gap-3">
-        {PRIMARY.map((a) => (
+      <div className={cn("grid gap-3", primary.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+        {primary.map((a) => (
           <button
             key={a.id}
             type="button"
@@ -76,7 +82,7 @@ export function AddSheet({ open, onClose }: { open: boolean; onClose: () => void
         ))}
       </div>
       <ul className="mt-3 divide-y divide-separator overflow-hidden rounded-2xl bg-surface-2">
-        {SECONDARY.map((a) => (
+        {secondary.map((a) => (
           <li key={a.id}>
             <button
               type="button"
