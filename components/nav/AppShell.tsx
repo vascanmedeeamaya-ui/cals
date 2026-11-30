@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { LogProvider } from "@/components/food/LogProvider";
+import { LogProvider, useLog } from "@/components/food/LogProvider";
+import { Onboarding } from "@/components/goals/Onboarding";
+import { useProfile } from "@/lib/data/goal-hooks";
 import { AddSheet } from "./AddSheet";
 import { TabBar } from "./TabBar";
 
@@ -36,11 +38,47 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LogProvider>
-      <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
-      {status === "not-configured" && <SetupPill />}
-      <TabBar onAdd={() => setAddOpen(true)} />
-      <AddSheet open={addOpen} onClose={closeAdd} />
+      <OnboardingGate>
+        <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
+        {status === "not-configured" && <SetupPill />}
+        <TabBar onAdd={() => setAddOpen(true)} />
+        <AddSheet open={addOpen} onClose={closeAdd} />
+      </OnboardingGate>
     </LogProvider>
+  );
+}
+
+/** The first time I sign in, the short setup comes before the app. */
+function OnboardingGate({ children }: { children: ReactNode }) {
+  const { status } = useAuth();
+  const { today } = useLog();
+  const profile = useProfile();
+  if (status !== "signed-in") return children;
+  // No loading screen here on purpose: if loading the profile fails and is retried,
+  // swapping screens would unmount and remount the page in a loop.
+  if (profile.error) {
+    // Usually: the database hasn't had this stage's update yet. Keep the app usable.
+    const missing = /relation|does not exist|schema cache|not find the table/i.test(profile.error.message);
+    return (
+      <>
+        {children}
+        {missing && <DbUpdatePill />}
+      </>
+    );
+  }
+  if (profile.isSuccess && !profile.data?.onboarded_at && today) return <Onboarding today={today} onDone={() => {}} />;
+  return children;
+}
+
+function DbUpdatePill() {
+  return (
+    <p
+      data-testid="db-update-pill"
+      className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+66px)] z-30 mx-auto flex w-fit items-center gap-2 rounded-full bg-warn-bg/95 px-4 py-2 text-[13px] font-medium text-warn ring-1 ring-warn/25 backdrop-blur"
+    >
+      <TriangleAlert size={15} aria-hidden />
+      Database update needed (SETUP.md, step 6)
+    </p>
   );
 }
 

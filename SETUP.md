@@ -110,15 +110,17 @@ Your app's address is public, so turn off new sign-ups now that your account exi
 
 ---
 
-## Step 6: Set up the database tables (stage 1, food logging)
+## Step 6: Set up the database tables (do this again after each stage that changes the database)
 
-This creates Karori's tables and their security rules. You only do it once per stage that changes the database, and running it twice does nothing extra.
+This creates Karori's tables and their security rules. Stages 1 and 2 change the database. Running it again is safe: steps that are already done are skipped.
 
 1. Open `supabase/manual/setup.sql` on GitHub and click **Copy raw file** (the two-squares icon next to **Raw**).
 2. Open your project's SQL Editor: `https://supabase.com/dashboard/project/<your-project-id>/sql/new`.
 3. Click into the editor, paste (**Ctrl/Cmd + V**), then click **Run**.
 4. If Supabase warns that a table has no Row Level Security, choose **Run and enable RLS**. (That's Karori's private bookkeeping table, which visitors can't reach anyway.)
-5. ✅ The results show a row for each setup step, e.g. `20261129000001_food_logging`.
+5. ✅ The results show a row for each setup step: `20261129000001_food_logging` and `20261130000001_goals_and_score`.
+
+> If Karori shows **"Database update needed"** at the bottom of the screen, this step is the fix.
 
 ## Step 7: Add the USDA key to Vercel (generic foods)
 

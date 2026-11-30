@@ -91,6 +91,8 @@ export function useLogActions() {
 
   const refreshFoods = () => {
     void qc.invalidateQueries({ queryKey: ["foods"] });
+    // Daily totals feed the weekly score.
+    void qc.invalidateQueries({ queryKey: ["totals"] });
   };
 
   const add = useMutation({
@@ -123,6 +125,7 @@ export function useLogActions() {
     },
     onSettled: (_d, _e, entries) => {
       for (const d of new Set(entries.map((e) => e.log_date))) void qc.invalidateQueries({ queryKey: keys.day(d) });
+      void qc.invalidateQueries({ queryKey: ["totals"] });
     },
   });
 

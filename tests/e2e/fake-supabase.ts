@@ -11,7 +11,7 @@ export const EMAIL = "me@example.com";
 export const PASSWORD = "correct-horse-battery";
 
 type Row = Record<string, unknown>;
-export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items", Row[]>;
+export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status", Row[]>;
 
 function fakeJwt(payload: Record<string, unknown>): string {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -51,6 +51,14 @@ function matches(value: unknown, filter: string): boolean {
       return String(value) === arg;
     case "neq":
       return String(value) !== arg;
+    case "gte":
+      return value != null && String(value) >= arg;
+    case "lte":
+      return value != null && String(value) <= arg;
+    case "gt":
+      return value != null && String(value) > arg;
+    case "lt":
+      return value != null && String(value) < arg;
     case "is":
       return arg === "null" ? value == null : String(value) === arg;
     case "in":
@@ -109,8 +117,39 @@ export interface Fake {
   calls: { rest: string[] };
 }
 
-export async function fakeSupabase(page: Page): Promise<Fake> {
-  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [] };
+/** The goal seeded for tests that don't go through the first-time setup. */
+export const SEEDED_GOAL = { effective_from: "2026-01-01", goal_type: "cut", rate_kg_per_week: -0.5, kcal: 2000, protein_g: 150, carbs_g: 200, fat_g: 60, source: "formula" };
+
+export interface FakeOptions {
+  /** Start with a finished first-time setup (profile + goal). Default true. */
+  onboarded?: boolean;
+  /** Pretend the database hasn't had the stage 2 update (those tables don't exist). */
+  missingStage2?: boolean;
+}
+
+/** All of the log, added up per day (like the daily_totals view). */
+function dailyTotals(entries: Row[]): Row[] {
+  const byDay = new Map<string, Row>();
+  for (const e of entries) {
+    const key = String(e.log_date);
+    const t = byDay.get(key) ?? { user_id: USER.id, log_date: key, entries: 0, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 };
+    t.entries = Number(t.entries) + 1;
+    for (const k of ["kcal", "protein_g", "carbs_g", "fat_g"]) t[k] = Number(t[k]) + Number(e[k] ?? 0);
+    byDay.set(key, t);
+  }
+  return [...byDay.values()];
+}
+
+const STAGE2 = new Set(["profiles", "goal_history", "weigh_ins", "day_status", "daily_totals"]);
+
+export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promise<Fake> {
+  const { onboarded = true, missingStage2 = false } = options;
+  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [] };
+  if (onboarded) {
+    tables.profiles.push({ user_id: USER.id, sex: "female", birthdate: "2000-06-15", height_cm: 165, activity_level: "moderate", country_code: "RO", timezone: "UTC", step_goal: 10000, onboarded_at: new Date().toISOString() });
+    tables.goal_history.push({ id: "goal-seeded", user_id: USER.id, ...SEEDED_GOAL });
+    tables.weigh_ins.push({ id: "w-seeded", user_id: USER.id, measured_on: "2026-01-01", weight_kg: 60, source: "onboarding" });
+  }
   const fake: Fake = { tables, calls: { rest: [] } };
 
   await page.context().route(`${SUPABASE}/**`, async (route: Route) => {
@@ -139,7 +178,12 @@ export async function fakeSupabase(page: Page): Promise<Fake> {
       }
       return json(200, tables.meal_slots);
     }
-    const table = url.pathname.replace("/rest/v1/", "") as keyof Tables;
+    const name = url.pathname.replace("/rest/v1/", "");
+    if (missingStage2 && STAGE2.has(name)) {
+      return json(404, { code: "PGRST205", message: `Could not find the table 'public.${name}' in the schema cache` });
+    }
+    if (name === "daily_totals") return json(200, applyQuery(dailyTotals(tables.log_entries), url.searchParams));
+    const table = name as keyof Tables;
     if (!(table in tables)) return json(404, { message: `fake supabase: no table ${table}` });
     fake.calls.rest.push(`${req.method()} ${table}?${url.searchParams}`);
     const single = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
@@ -150,16 +194,17 @@ export async function fakeSupabase(page: Page): Promise<Fake> {
     if (req.method() === "POST") {
       const body = req.postDataJSON();
       const incoming: Row[] = Array.isArray(body) ? body : [body];
-      const upsert = url.searchParams.get("on_conflict") === "id";
+      const conflictCols = url.searchParams.get("on_conflict")?.split(",") ?? null;
       const saved: Row[] = [];
       for (const raw of incoming) {
         const row: Row = { ...DEFAULTS[table], id: uuid(), user_id: USER.id, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...raw };
         if (table === "foods" && (row.source === "off" || row.source === "usda") && tables.foods.some((f) => f.source === row.source && f.external_id === row.external_id)) {
           return json(409, { code: "23505", message: "duplicate key value violates unique constraint" });
         }
-        const existing = tables[table].findIndex((r) => r.id === row.id);
+        const cols = conflictCols ?? ["id"];
+        const existing = tables[table].findIndex((r) => cols.every((c) => r[c] === row[c]));
         if (existing >= 0) {
-          if (!upsert) return json(409, { code: "23505", message: "duplicate id" });
+          if (!conflictCols) return json(409, { code: "23505", message: "duplicate id" });
           tables[table][existing] = { ...tables[table][existing], ...row };
         } else {
           tables[table].push(row);

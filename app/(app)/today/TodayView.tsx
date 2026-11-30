@@ -9,11 +9,15 @@ import { MealMenuSheet } from "@/components/food/MealMenuSheet";
 import { PortionSheet } from "@/components/food/PortionSheet";
 import { QuickAddSheet } from "@/components/food/QuickAddSheet";
 import { InstallHint } from "@/components/pwa/InstallHint";
+import { DayComplete } from "@/components/score/DayComplete";
+import { WeekCard } from "@/components/score/WeekCard";
 import { Card } from "@/components/ui/Card";
 import { EnsoRing } from "@/components/ui/EnsoRing";
 import { Jp } from "@/components/ui/Jp";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
+import { useDayStatuses, useGoalActions, useGoals, useScoreData } from "@/lib/data/goal-hooks";
+import { goalFor } from "@/lib/data/goals";
 import { useDayEntries, useLogActions, useMealSlots } from "@/lib/data/hooks";
 import { addDays, dayTitle, fromIsoDate } from "@/lib/dates";
 import { buildFoodEntry, copyEntries, type LogEntry } from "@/lib/food/entries";
@@ -38,6 +42,10 @@ export function TodayView() {
   const slotsQuery = useMealSlots();
   const day = useDayEntries(date);
   const yesterday = useDayEntries(date ? addDays(date, -1) : null);
+  const goals = useGoals();
+  const statuses = useDayStatuses(date, date);
+  const scoreData = useScoreData(today);
+  const { setDayStatus } = useGoalActions();
 
   const [editing, setEditing] = useState<{ entry: LogEntry; food: Food | null } | null>(null);
   const [editMeal, setEditMeal] = useState<string | null>(null);
@@ -49,10 +57,14 @@ export function TodayView() {
   const totals = sumAmounts(entries.map((e) => ({ kcal: e.kcal, protein: e.protein_g, carbs: e.carbs_g, fat: e.fat_g })));
   const knownSlotIds = new Set(slots.map((s) => s.id));
   const unassigned = entries.filter((e) => !e.meal_slot_id || !knownSlotIds.has(e.meal_slot_id));
+  const goal = date && goals.data ? goalFor(goals.data, date) : null;
+  const target = goal ? { kcal: goal.kcal, protein: goal.protein_g, carbs: goal.carbs_g, fat: goal.fat_g } : null;
+  const left = target ? target.kcal - totals.kcal : 0;
+  const dayStatus = statuses.data?.find((s) => s.log_date === date)?.status ?? null;
 
   // The date is only known once running on the phone (never while the page is pre-built).
   const dateObj = date ? fromIsoDate(date) : null;
-  const eyebrow = dateObj ? new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(dateObj) : " ";
+  const eyebrow = dateObj ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short" }).format(dateObj) : " ";
   const jpWeekday = dateObj ? new Intl.DateTimeFormat("ja-JP", { weekday: "long" }).format(dateObj) : "";
   const title = date && today ? dayTitle(date, today) : "Today";
 
@@ -84,7 +96,7 @@ export function TodayView() {
         eyebrow={
           <span className="flex items-baseline gap-2">
             {eyebrow}
-            {jpWeekday && <Jp className="normal-case">{jpWeekday}</Jp>}
+            {jpWeekday && <Jp className="whitespace-nowrap normal-case">{jpWeekday}</Jp>}
           </span>
         }
         right={
@@ -110,35 +122,61 @@ export function TodayView() {
         <InstallHint variant="banner" />
 
         <Card className="flex flex-col items-center pb-5 pt-6">
-          <EnsoRing progress={0} size={216} width={24} color="var(--color-kcal)" trackOpacity={0.17} label={`${formatKcal(totals.kcal)} kcal eaten`}>
-            <div>
-              <p className="tabular font-serif text-[42px] font-medium leading-none" data-testid="day-kcal">
-                {formatKcal(totals.kcal)}
-              </p>
-              <p className="mt-2 text-[12px] uppercase tracking-[0.18em] text-label-2">kcal eaten</p>
-              <Jp className="mt-1 block">摂取</Jp>
-            </div>
+          <EnsoRing
+            progress={target ? totals.kcal / target.kcal : 0}
+            size={216}
+            width={24}
+            color={target && left < 0 ? "var(--color-gym)" : "var(--color-kcal)"}
+            trackOpacity={0.17}
+            label={target ? `${formatKcal(totals.kcal)} of ${formatKcal(target.kcal)} kcal eaten` : `${formatKcal(totals.kcal)} kcal eaten`}
+          >
+            {target ? (
+              <div>
+                <p className={`tabular font-serif text-[42px] font-medium leading-none ${left < 0 ? "text-gym" : ""}`} data-testid="day-left">
+                  {left < 0 ? `+${formatKcal(-left)}` : formatKcal(left)}
+                </p>
+                <p className="mt-2 text-[12px] uppercase tracking-[0.18em] text-label-2">{left < 0 ? "kcal over" : "kcal left"}</p>
+                <Jp className="mt-1 block">{left < 0 ? "超過" : "残り"}</Jp>
+                <p className="mt-2 text-[13px] text-label-3">
+                  <span className="tabular" data-testid="day-kcal">{formatKcal(totals.kcal)}</span> of {formatKcal(target.kcal)}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="tabular font-serif text-[42px] font-medium leading-none" data-testid="day-kcal">
+                  {formatKcal(totals.kcal)}
+                </p>
+                <p className="mt-2 text-[12px] uppercase tracking-[0.18em] text-label-2">kcal eaten</p>
+                <Jp className="mt-1 block">摂取</Jp>
+              </div>
+            )}
           </EnsoRing>
           <div className="mt-6 grid w-full grid-cols-3 gap-3">
             {MACROS.map((m) => (
               <div key={m.key}>
-                <div className="flex items-baseline justify-between text-[13px]">
-                  <span className="font-semibold" style={{ color: m.color }}>
-                    {m.label}
-                  </span>
-                  <span className="tabular text-label-2" data-testid={`day-${m.key}`}>
-                    {formatGrams(totals[m.key])} g
-                  </span>
-                </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${m.color} 18%, transparent)` }}>
-                  <div className="h-full w-0 rounded-full" style={{ background: m.color }} />
+                <p className="text-[13px] font-semibold" style={{ color: m.color }}>
+                  {m.label}
+                </p>
+                <p className="tabular text-[15px]">
+                  <span data-testid={`day-${m.key}`}>{formatGrams(totals[m.key])} g</span>
+                  {target && <span className="text-[13px] text-label-3"> / {target[m.key]}</span>}
+                </p>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${m.color} 18%, transparent)` }}>
+                  <div
+                    className="h-full rounded-full transition-[width] duration-700"
+                    style={{ background: m.color, width: target && target[m.key] > 0 ? `${Math.min(100, (totals[m.key] / target[m.key]) * 100)}%` : "0%" }}
+                  />
                 </div>
                 <Jp className="mt-1.5 block text-[11px]">{m.jp}</Jp>
               </div>
             ))}
           </div>
-          <p className="mt-4 text-center text-[13px] text-label-3">Your daily targets (and the ring filling up) arrive in stage 2.</p>
+          {connected && goals.data && !target && (
+            <p className="mt-4 text-center text-[13px] text-label-3">No targets for this day: they start from the day you set them.</p>
+          )}
         </Card>
+
+        {connected && <WeekCard data={scoreData} />}
 
         <div className="grid grid-cols-2 gap-3">
           <Card className="flex items-center gap-3">
@@ -182,6 +220,18 @@ export function TodayView() {
               ))}
           {unassigned.length > 0 && <MealCard name="Other" entries={unassigned} onAdd={() => openAdd()} onEdit={openEntry} onDelete={deleteEntry} />}
         </section>
+
+        {connected && date && today && !statuses.isLoading && (
+          <DayComplete
+            date={date}
+            today={today}
+            entries={entries.length}
+            status={dayStatus}
+            onChange={(next) =>
+              void setDayStatus({ date, status: next }).catch(() => toast("Couldn't save that. Check your connection.", { tone: "error" }))
+            }
+          />
+        )}
       </div>
 
       {/* Editing an entry made from a food: change amount, unit or meal. */}

@@ -15,8 +15,9 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 |---|---|---|
 | 0 | Foundation: design system, tab bar, PWA + offline shell, email + password login, install helper | ✅ done |
 | 1 | Food logging: search (USDA + Open Food Facts), barcode scan, portions, quick add, recents, favorites, saved meals | ✅ done |
-| 2 | Goals & weekly score | next |
-| 3–6 | Progress, gym, AI, polish | planned |
+| 2 | Goals & weekly score: first-time setup, targets on Today, "done logging today", weekly score + recap, score history, streaks | ✅ done |
+| 3 | Weight trend, steps (iOS Shortcut), charts | next |
+| 4–6 | Gym, AI, polish | planned |
 
 ## Tech
 
@@ -49,7 +50,10 @@ app/
   manifest.ts                   web app manifest
 components/
   auth/      AuthProvider (session state)
-  nav/       AppShell (login gate), TabBar, AddSheet (the ＋ sheet)
+  food/      food logging: search, scanner, portions, quick add, saved meals
+  goals/     first-time setup + "update goals" (Onboarding)
+  score/     weekly score card, recap, score history, "done logging today"
+  nav/       AppShell (login + first-time setup gates), TabBar, AddSheet (the ＋ sheet)
   pwa/       service worker registration, iPhone install instructions
   ui/        Ring, Sheet, Card, PageHeader, EmptyState
 lib/         pure logic (+ *.test.ts next to it)

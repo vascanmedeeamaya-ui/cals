@@ -93,7 +93,9 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 | `routines` + `routine_exercises` | "Push Day" | sort_order, target_sets, target_reps, rest_s |
 | `workouts` | sessions | started_at, ended_at, routine_id, notes, kind (full/checkin), status (in_progress/finished) |
 | `workout_exercises` + `workout_sets` | what I lifted | weight_kg, reps, duration_s, distance_m, rpe, completed_at |
-| `weekly_score_snapshots` | stored week results | week_start, score, grade, breakdown (json). Recalculated if I edit that week |
+| ~~`weekly_score_snapshots`~~ | not needed | Built in stage 2: scores are worked out live from `daily_totals` + `day_status` + `goal_history`, so editing a past week updates its score automatically |
+| `day_status` | "done logging" marks | log_date, status (complete/incomplete) |
+| `daily_totals` (view) | per-day sums | log_date, entries, kcal, protein_g, carbs_g, fat_g (security_invoker, so RLS applies) |
 | `tdee_estimates` | Monday suggestions | est_tdee, suggested_kcal, data_days, decision (pending/applied/kept) |
 | `ai_usage` | daily AI cap | day, count |
 
