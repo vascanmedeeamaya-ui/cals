@@ -39,31 +39,39 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const waiting = user ? all.filter((o) => o.userId === user.id) : NONE;
   const [syncing, setSyncing] = useState(false);
   const busy = useRef(false);
+  const again = useRef(false);
 
   const flush = useCallback(async () => {
     const sb = getSupabase();
-    if (busy.current || status !== "signed-in" || !user || !sb) return;
-    const ops = outboxFor(user.id);
-    if (ops.length === 0) return;
+    if (status !== "signed-in" || !user || !sb) return;
+    // Asked while already trying (say the signal came back mid-try): go again right after, not in 15 s.
+    if (busy.current) {
+      again.current = true;
+      return;
+    }
+    if (outboxFor(user.id).length === 0) return;
     busy.current = true;
     setSyncing(true);
     const done: OutboxOp[] = [];
     try {
-      for (const op of ops) {
-        try {
-          if (op.kind === "add") await insertEntries(sb, op.entries);
-          else if (op.kind === "update") for (const e of op.entries) await updateEntry(sb, e);
-          else await deleteEntries(sb, op.entries.map((e) => e.id));
-          dropOp(op.id);
-          done.push(op);
-        } catch (e) {
-          if (isNetworkError(e)) break; // still no signal: try again later, in order
-          // The server said no (rare): drop it so the rest can go, and say so.
-          dropOp(op.id);
-          done.push(op);
-          toast(`Couldn't save “${op.entries[0]?.name ?? "an entry"}”: ${errorText(e, "unknown error")}`, { tone: "error" });
+      do {
+        again.current = false;
+        for (const op of outboxFor(user.id)) {
+          try {
+            if (op.kind === "add") await insertEntries(sb, op.entries);
+            else if (op.kind === "update") for (const e of op.entries) await updateEntry(sb, e);
+            else await deleteEntries(sb, op.entries.map((e) => e.id));
+            dropOp(op.id);
+            done.push(op);
+          } catch (e) {
+            if (isNetworkError(e)) break; // still no signal: try again later, in order
+            // The server said no (rare): drop it so the rest can go, and say so.
+            dropOp(op.id);
+            done.push(op);
+            toast(`Couldn't save “${op.entries[0]?.name ?? "an entry"}”: ${errorText(e, "unknown error")}`, { tone: "error" });
+          }
         }
-      }
+      } while (again.current);
     } finally {
       busy.current = false;
       setSyncing(false);

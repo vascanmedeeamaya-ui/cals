@@ -13,6 +13,17 @@ export function weekdayName(date: string): string {
   return new Intl.DateTimeFormat("en-GB", { weekday: "long" }).format(fromIsoDate(date));
 }
 
+/** "Mon 23" */
+export function shortDay(date: string): string {
+  const d = fromIsoDate(date);
+  return `${new Intl.DateTimeFormat("en-GB", { weekday: "short" }).format(d)} ${d.getDate()}`;
+}
+
+/** 月 火 水 木 金 土 日 */
+export function weekdayJp(date: string): string {
+  return "日月火水木金土"[fromIsoDate(date).getDay()];
+}
+
 /** A grade's color: calm sage for A, sand for B, persimmon for C and below. */
 export function gradeColor(grade: string | null): string {
   if (!grade) return "var(--color-label-3)";

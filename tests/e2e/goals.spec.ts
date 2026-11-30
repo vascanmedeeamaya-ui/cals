@@ -8,6 +8,8 @@ import { fakeSupabase, login, USER, type Fake } from "./fake-supabase";
 // Stage 2: first-time setup, targets on Today, "day complete", weekly score, Me.
 
 const today = () => toIsoDate(new Date());
+/** 0 on Monday … 6 on Sunday. */
+const daysSinceMonday = () => (new Date().getDay() + 6) % 7;
 const onboarding = (page: Page) => page.getByTestId("onboarding");
 
 function seedEntry(fake: Fake, date: string, kcal: number, protein: number, name = "Logged") {
@@ -150,6 +152,13 @@ test("marking today complete counts it toward this week's score (and can be undo
   await expect(page.getByTestId("week-score")).toContainText("1 day");
   await expect(page.getByTestId("week-grade")).toHaveText("A+");
   expect(fake.tables.day_status).toEqual([expect.objectContaining({ log_date: today(), status: "complete" })]);
+  // This week's details now show today's total; later days stay blank until they're over.
+  await page.getByTestId("week-card").click();
+  const todayRow = page.getByTestId("recap-sheet").getByTestId("day-total").nth(daysSinceMonday());
+  await expect(todayRow).toContainText("1,900 kcal");
+  if (daysSinceMonday() < 6) await expect(page.getByTestId("day-total").last()).toHaveText(/—/);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("recap-sheet")).toBeHidden();
 
   await page.getByTestId("day-complete").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByTestId("mark-complete")).toBeVisible();
@@ -174,6 +183,11 @@ test("last week's recap appears on Today, explains the score, and goes away once
   await expect(recap).toContainText("Target hit on 7 of 7 counted days");
   await expect(recap).toContainText("7 of 7 days fully logged");
   await expect(recap.getByTestId("recap-grade")).toHaveText(/[A-F]/);
+  // Each day's calories, Monday to Sunday.
+  const days = recap.getByTestId("day-total");
+  await expect(days).toHaveCount(7);
+  await expect(days.first()).toContainText("1,900 kcal");
+  await expect(days.last()).toContainText("2,600 kcal");
   await page.keyboard.press("Escape");
 
   await page.reload();

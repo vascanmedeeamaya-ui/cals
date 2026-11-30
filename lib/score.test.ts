@@ -153,6 +153,13 @@ describe("scoreWeek", () => {
       const w = scoreWeek(week(1900, 150, cut, [{ entries: 0, kcal: 0, protein: 0 }]), wed);
       expect(w.parts.consistency).toBe(7.5); // 1 of 2 days
     });
+    it("a day's total is final once it's over, or once today is marked complete", () => {
+      const ended = (w: ReturnType<typeof scoreWeek>) => w.days.map((d) => d.ended);
+      expect(ended(scoreWeek(week(1900, 150), wed))).toEqual([true, true, false, false, false, false, false]);
+      expect(ended(scoreWeek(week(1900, 150, cut, [{}, {}, { status: "complete" }]), wed))).toEqual([true, true, true, false, false, false, false]);
+      // A missed day is still over (it just has nothing in it).
+      expect(scoreWeek(week(1900, 150, cut, [{ entries: 0, kcal: 0 }]), wed).days[0]).toMatchObject({ ended: true, counted: false });
+    });
     it("on Monday morning there's no score yet", () => {
       expect(scoreWeek(week(1900, 150), MON).score).toBeNull();
     });

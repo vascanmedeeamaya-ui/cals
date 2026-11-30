@@ -106,6 +106,8 @@ function proteinShare(day: DayInput, config: ScoreConfig): number {
 }
 
 export interface ScoredDay extends DayInput {
+  /** The day is over (or I said I'm done logging it), so its total is final. */
+  ended: boolean;
   counted: boolean;
   /** Within ±10% of the day's calorie target. */
   onTarget: boolean;
@@ -170,6 +172,7 @@ export function scoreWeek(days: DayInput[], today: string, config: ScoreConfig =
     const inBand = dayDev != null && d.target != null && bandFactor(dayDev, config.bands[d.target.goalType]) === 1;
     return {
       ...d,
+      ended: d.date < today || (d.date === today && d.status === "complete"),
       counted,
       onTarget: counted && dayDev != null && Math.abs(dayDev) <= config.onTargetTolerance,
       proteinHit: counted && proteinHit,

@@ -6,11 +6,11 @@ import { Jp } from "@/components/ui/Jp";
 import { Sheet } from "@/components/ui/Sheet";
 import { celebrate } from "@/lib/celebrate";
 import { formatKcal } from "@/lib/food/nutrition";
-import { SCORE_CONFIG, type WeekScore } from "@/lib/score";
+import { SCORE_CONFIG, type ScoredDay, type WeekScore } from "@/lib/score";
 import type { GoalType } from "@/lib/targets";
 
 const GOAL_PHRASE: Record<GoalType, string> = { cut: "losing fat", maintain: "maintaining", bulk: "building muscle" };
-import { gradeColor, weekdayName, weekRange } from "./format";
+import { gradeColor, shortDay, weekdayJp, weekdayName, weekRange } from "./format";
 
 /** A week's score with its breakdown, explained in plain words. */
 export function RecapSheet({ week, open, onClose, celebrateIfGreat = false }: { week: WeekScore | null; open: boolean; onClose: () => void; celebrateIfGreat?: boolean }) {
@@ -33,9 +33,12 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
 
   if (week.score == null) {
     return (
-      <p className="rounded-2xl bg-surface-2 p-4 text-[15px] leading-snug text-label-2" data-testid="recap-empty">
-        No complete days {week.finished ? "that week" : "yet this week"}. A day counts once it&apos;s over (with food logged), or when you mark it complete.
-      </p>
+      <div className="space-y-5">
+        <p className="rounded-2xl bg-surface-2 p-4 text-[15px] leading-snug text-label-2" data-testid="recap-empty">
+          No complete days {week.finished ? "that week" : "yet this week"}. A day counts once it&apos;s over (with food logged), or when you mark it complete.
+        </p>
+        {week.days.some((d) => d.ended) && <DayTotals days={week.days} />}
+      </div>
     );
   }
 
@@ -82,6 +85,8 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
         </Part>
       </div>
 
+      <DayTotals days={week.days} />
+
       <div className="flex flex-wrap gap-2" aria-label="Highlights">
         <Badge>
           On target <b className="text-label">{week.onTargetDays}</b> {week.onTargetDays === 1 ? "day" : "days"}
@@ -99,6 +104,38 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
         On target: within 10% of the day&apos;s calories. Perfect: calories right for your goal and protein hit.
       </p>
     </div>
+  );
+}
+
+/** Each day's calories, shown once the day is over (or marked complete). */
+function DayTotals({ days }: { days: ScoredDay[] }) {
+  return (
+    <section aria-label="Calories each day">
+      <h3 className="mb-1.5 flex items-baseline gap-2 px-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-label-2">
+        Each day <Jp className="normal-case">日々</Jp>
+      </h3>
+      <ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface-2">
+        {days.map((d) => (
+          <li key={d.date} className="flex h-11 items-center gap-3 px-4" data-testid="day-total">
+            <span className={d.ended ? "w-14 text-[15px]" : "w-14 text-[15px] text-label-3"}>{shortDay(d.date)}</span>
+            <Jp className="text-[11px]">{weekdayJp(d.date)}</Jp>
+            <span className="flex-1 text-right text-[15px]" data-testid="day-total-kcal">
+              {!d.ended ? (
+                <span className="text-label-3" aria-label="Not over yet">
+                  —
+                </span>
+              ) : d.entries === 0 && d.status !== "complete" ? (
+                <span className="text-label-3">Nothing logged</span>
+              ) : (
+                <>
+                  <b className="tabular font-semibold">{formatKcal(d.kcal)}</b> <span className="text-label-2">kcal</span>
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
