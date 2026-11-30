@@ -49,7 +49,7 @@ Use these unless you find a strong reason not to, and tell me if you change some
 | Concern | Choice |
 |---|---|
 | Framework | **Next.js** (App Router) + **TypeScript** (strict) |
-| Styling / motion | **Tailwind CSS**; **Motion** (Framer Motion) for animations; `canvas-confetti` for celebrations |
+| Styling / motion | **Tailwind CSS**; **Motion** (Framer Motion) for animations; a small custom sakura-petal shower (hanafubuki) for celebrations |
 | Backend / DB / auth | **Supabase** (Postgres + Auth + Storage), with **Row Level Security on every table** |
 | Hosting | **Vercel** (free Hobby plan), connected to this GitHub repo so every push auto-deploys |
 | Data fetching | TanStack Query (optimistic updates), Zod for validation |
@@ -84,7 +84,7 @@ Secrets live only in server-side environment variables. **The Anthropic, USDA an
 - Layered near-black backgrounds like iOS (pure black base, slightly lighter cards for elevation), the system font stack (`-apple-system`, SF Pro), generous rounded corners, iOS-style bottom sheets, smooth spring animations.
 - Big **Activity-style rings**: calories remaining as the main ring, steps as a ring.
 - Each macro gets **one fixed color, used everywhere**: calories, protein, carbs, fat.
-- **Fun, but tasteful:** a logging-streak flame counter, subtle confetti when I hit an A week or set a gym PR, small badges ("Protein streak: 5 days"), playful empty states. Respect `prefers-reduced-motion`.
+- **Fun, but tasteful:** a logging-streak flame counter, a gentle sakura-petal shower when I hit an A week or set a gym PR, small badges ("Protein streak: 5 days"), playful empty states. Respect `prefers-reduced-motion`.
 - Light mode is optional (nice-to-have in a later phase); dark is the priority.
 - Accessibility: tap targets ≥44px, good contrast, VoiceOver labels.
 
@@ -219,7 +219,7 @@ Put the whole formula in **one pure, unit-tested function** with all thresholds 
 
 **UI:**
 - Today shows a small weekly card: *"This week: 84 so far · B · on track"*, with a live projection during the week.
-- On Monday, a **week recap screen** for the finished week: big score ring, grade, a breakdown of each part (so I understand *why*), best day, badges, and confetti for A− or better.
+- On Monday, a **week recap screen** for the finished week: big score ring, grade, a breakdown of each part (so I understand *why*), best day, badges, and a sakura-petal shower for A− or better.
 - **History:** a list and chart of all past weekly scores, each with its breakdown.
 
 ---

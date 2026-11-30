@@ -178,6 +178,29 @@ test("last week's recap appears on Today, explains the score, and goes away once
   await expect(page.getByTestId("last-week-card")).toBeHidden();
 });
 
+async function openGreatLastWeek(page: Page) {
+  const fake = await fakeSupabase(page);
+  const lastMonday = addDays(weekStartOf(today()), -7);
+  for (let i = 0; i < 7; i++) seedEntry(fake, addDays(lastMonday, i), 1900, 150);
+  await login(page);
+  await page.getByTestId("last-week-card").click();
+  await expect(page.getByTestId("recap-sheet").getByTestId("recap-score")).toHaveText("100");
+}
+
+test("a great week ends with a shower of sakura petals, which then tidies itself away", async ({ page }) => {
+  await openGreatLastWeek(page);
+  const petals = page.getByTestId("hanafubuki");
+  await expect(petals).toBeAttached();
+  await expect(petals).not.toBeAttached({ timeout: 12_000 });
+});
+
+test("no petals when the iPhone asks for reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openGreatLastWeek(page);
+  await page.waitForTimeout(1000);
+  await expect(page.getByTestId("hanafubuki")).toHaveCount(0);
+});
+
 test("Progress → Scores lists past weeks and streaks", async ({ page }) => {
   const fake = await fakeSupabase(page);
   const thisMonday = weekStartOf(today());

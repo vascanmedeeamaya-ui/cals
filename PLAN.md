@@ -35,7 +35,7 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
 |---|---|---|
 | Framework | `next` / `react` | 16.4.x / 19.3.x |
 | Styling | `tailwindcss` | 4.3.x |
-| Animation / confetti | `motion`, `canvas-confetti` | 14.x, 1.9.x |
+| Animation / celebrations | `motion`; the sakura petal shower (hanafubuki) is a small custom canvas animation in `lib/celebrate.ts` | 14.x |
 | Database / auth | `@supabase/supabase-js`, `@supabase/ssr` | 2.119.x, 0.12.x |
 | Data fetching / validation | `@tanstack/react-query`, `zod` | 5.x, 4.x |
 | Offline storage | `dexie` | 4.4.x |
