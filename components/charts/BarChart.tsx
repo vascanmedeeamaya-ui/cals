@@ -28,13 +28,17 @@ interface BarChartProps {
   /** For VoiceOver, and the hidden table. */
   title: string;
   testId: string;
+  /** "average": a week/month bar is the daily average (default). "sum": it's the total. */
+  aggregate?: "average" | "sum";
+  /** How a value reads in the readout (default: "8,421 steps"). */
+  formatValue?: (v: number) => string;
 }
 
 /**
  * Bars per day (or week / month average) with the target drawn as a line.
  * Tap a bar (or use the arrow keys) to read it; tap it again to go back to the summary.
  */
-export function BarChart({ bars, bucket, dayCount, color, targetName, unit, summary, selectedAction, title, testId }: BarChartProps) {
+export function BarChart({ bars, bucket, dayCount, color, targetName, unit, summary, selectedAction, title, testId, aggregate = "average", formatValue }: BarChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const [selected, setSelected] = useState<number | null>(null);
   const sel = selected != null && selected < bars.length ? bars[selected] : null;
@@ -47,7 +51,8 @@ export function BarChart({ bars, bucket, dayCount, color, targetName, unit, summ
   const barW = Math.max(1, Math.min(MAX_BAR, band - GAP));
   const y = (v: number) => TOP + PLOT_HEIGHT - (v / top) * PLOT_HEIGHT;
   const showLabel = labelEvery(bars.length, Math.max(2, Math.floor(plotW / 44)));
-  const isAverage = bucket !== "day";
+  const isAverage = aggregate === "average" && bucket !== "day";
+  const show = (v: number) => (formatValue ? formatValue(v) : `${Math.round(v).toLocaleString("en")} ${unit}`);
 
   // The target as a step line across the bars it applies to.
   let targetPath = "";
@@ -81,7 +86,7 @@ export function BarChart({ bars, bucket, dayCount, color, targetName, unit, summ
           <>
             <p className="min-w-0 flex-1">
               <span className="text-[17px] font-semibold" data-testid={`${testId}-readout`}>
-                {sel.value == null ? "Nothing logged" : `${Math.round(sel.value).toLocaleString("en")} ${unit}`}
+                {sel.value == null ? "Nothing logged" : show(sel.value)}
               </span>
               <span className="block text-[13px] text-label-2">
                 {periodName(sel, bucket)}

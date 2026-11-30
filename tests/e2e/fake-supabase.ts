@@ -11,7 +11,7 @@ export const EMAIL = "me@example.com";
 export const PASSWORD = "correct-horse-battery";
 
 type Row = Record<string, unknown>;
-export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status" | "steps_daily" | "api_tokens", Row[]>;
+export type Tables = Record<"meal_slots" | "foods" | "log_entries" | "saved_meals" | "saved_meal_items" | "profiles" | "goal_history" | "weigh_ins" | "day_status" | "steps_daily" | "api_tokens" | "exercises" | "routines" | "routine_exercises" | "workouts" | "workout_exercises" | "workout_sets", Row[]>;
 
 function fakeJwt(payload: Record<string, unknown>): string {
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -127,6 +127,8 @@ export interface FakeOptions {
   missingStage2?: boolean;
   /** Pretend the database hasn't had the stage 3 update (steps and Shortcut keys). */
   missingStage3?: boolean;
+  /** Pretend the database hasn't had the stage 4 update (the gym log). */
+  missingStage4?: boolean;
 }
 
 /** All of the log, added up per day (like the daily_totals view). */
@@ -144,12 +146,37 @@ function dailyTotals(entries: Row[]): Row[] {
 
 const STAGE2 = new Set(["profiles", "goal_history", "weigh_ins", "day_status", "daily_totals"]);
 const STAGE3 = new Set(["steps_daily", "api_tokens"]);
+const STAGE4 = new Set(["exercises", "routines", "routine_exercises", "workouts", "workout_exercises", "workout_sets", "set_history"]);
+
+/** A few library exercises (the real database has about 100). */
+export const LIBRARY = [
+  { id: "ex-bench", name: "Bench Press", muscle_group: "chest", equipment: "barbell", kind: "weight_reps" },
+  { id: "ex-squat", name: "Back Squat", muscle_group: "quads", equipment: "barbell", kind: "weight_reps" },
+  { id: "ex-deadlift", name: "Deadlift", muscle_group: "back", equipment: "barbell", kind: "weight_reps" },
+  { id: "ex-pulldown", name: "Lat Pulldown", muscle_group: "back", equipment: "cable", kind: "weight_reps" },
+  { id: "ex-curl", name: "Dumbbell Curl", muscle_group: "biceps", equipment: "dumbbell", kind: "weight_reps" },
+  { id: "ex-pullup", name: "Pull-up", muscle_group: "back", equipment: "bodyweight", kind: "bodyweight_reps" },
+  { id: "ex-plank", name: "Plank", muscle_group: "core", equipment: "bodyweight", kind: "timed" },
+].map((e) => ({ ...e, user_id: null }));
+
+/** Completed sets from finished workouts (like the set_history view). */
+function setHistory(t: Tables): Row[] {
+  const out: Row[] = [];
+  for (const s of t.workout_sets) {
+    if (!s.completed_at) continue;
+    const we = t.workout_exercises.find((x) => x.id === s.workout_exercise_id);
+    const w = we && t.workouts.find((x) => x.id === we.workout_id);
+    if (!we || !w || w.status !== "finished") continue;
+    out.push({ set_id: s.id, user_id: USER.id, workout_id: w.id, workout_date: w.workout_date, started_at: w.started_at, exercise_id: we.exercise_id, sort_order: s.sort_order, weight_kg: s.weight_kg ?? null, reps: s.reps ?? null, duration_s: s.duration_s ?? null, distance_m: s.distance_m ?? null, rpe: s.rpe ?? null });
+  }
+  return out;
+}
 
 export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promise<Fake> {
-  const { onboarded = true, missingStage2 = false, missingStage3 = false } = options;
-  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [], steps_daily: [], api_tokens: [] };
+  const { onboarded = true, missingStage2 = false, missingStage3 = false, missingStage4 = false } = options;
+  const tables: Tables = { meal_slots: [], foods: [], log_entries: [], saved_meals: [], saved_meal_items: [], profiles: [], goal_history: [], weigh_ins: [], day_status: [], steps_daily: [], api_tokens: [], exercises: LIBRARY.map((e) => ({ ...e })), routines: [], routine_exercises: [], workouts: [], workout_exercises: [], workout_sets: [] };
   if (onboarded) {
-    tables.profiles.push({ user_id: USER.id, sex: "female", birthdate: "2000-06-15", height_cm: 165, activity_level: "moderate", country_code: "RO", timezone: "UTC", step_goal: 10000, onboarded_at: new Date().toISOString() });
+    tables.profiles.push({ user_id: USER.id, sex: "female", birthdate: "2000-06-15", height_cm: 165, activity_level: "moderate", country_code: "RO", timezone: "UTC", step_goal: 10000, rest_timer_s: 90, onboarded_at: new Date().toISOString() });
     tables.goal_history.push({ id: "goal-seeded", user_id: USER.id, ...SEEDED_GOAL });
     tables.weigh_ins.push({ id: "w-seeded", user_id: USER.id, measured_on: "2026-01-01", weight_kg: 60, source: "onboarding" });
   }
@@ -182,10 +209,11 @@ export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promi
       return json(200, tables.meal_slots);
     }
     const name = url.pathname.replace("/rest/v1/", "");
-    if ((missingStage2 && STAGE2.has(name)) || (missingStage3 && STAGE3.has(name))) {
+    if ((missingStage2 && STAGE2.has(name)) || (missingStage3 && STAGE3.has(name)) || (missingStage4 && STAGE4.has(name))) {
       return json(404, { code: "PGRST205", message: `Could not find the table 'public.${name}' in the schema cache` });
     }
     if (name === "daily_totals") return json(200, applyQuery(dailyTotals(tables.log_entries), url.searchParams));
+    if (name === "set_history") return json(200, applyQuery(setHistory(tables), url.searchParams));
     const table = name as keyof Tables;
     if (!(table in tables)) return json(404, { message: `fake supabase: no table ${table}` });
     fake.calls.rest.push(`${req.method()} ${table}?${url.searchParams}`);
@@ -233,6 +261,10 @@ export async function fakeSupabase(page: Page, options: FakeOptions = {}): Promi
       const hit = applyQuery(tables[table], url.searchParams);
       tables[table] = tables[table].filter((r) => !hit.includes(r));
       if (table === "saved_meals") tables.saved_meal_items = tables.saved_meal_items.filter((i) => !hit.some((m) => m.id === i.saved_meal_id));
+      // Like "on delete cascade" in the real database.
+      if (table === "routines") tables.routine_exercises = tables.routine_exercises.filter((i) => !hit.some((r) => r.id === i.routine_id));
+      if (table === "workouts") tables.workout_exercises = tables.workout_exercises.filter((e) => !hit.some((w) => w.id === e.workout_id));
+      if (table === "workouts" || table === "workout_exercises") tables.workout_sets = tables.workout_sets.filter((x) => tables.workout_exercises.some((e) => e.id === x.workout_exercise_id));
       return respond(hit);
     }
 

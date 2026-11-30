@@ -17,8 +17,9 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 | 1 | Food logging: search (USDA + Open Food Facts), barcode scan, portions, quick add, recents, favorites, saved meals | ✅ done |
 | 2 | Goals & weekly score: first-time setup, targets on Today, "done logging today", weekly score + recap, score history, streaks | ✅ done |
 | 3 | Weight log + smoothed trend, steps (typed in, or sent by an iPhone Shortcut with a personal key), Progress charts for weight, nutrition and steps | ✅ done |
-| 4 | Gym: exercise library, routines, workouts with rest timer, PRs | next |
-| 5–6 | AI, polish | planned |
+| 4 | Gym: ~100-exercise library + my own, routines, workout screen with last time's numbers and a rest timer (saved on the phone after every change), summary with PRs, calendar, history (edit/delete), exercise pages with an e1RM chart, quick check-in, sessions per week | ✅ done |
+| 5 | AI meal photo / description / label, adaptive targets | next |
+| 6 | Offline outbox, polish, data export | planned |
 
 ## Tech
 
@@ -57,6 +58,7 @@ components/
   charts/    small SVG charts (bars with a target line, weight + trend)
   food/      food logging: search, scanner, portions, quick add, saved meals
   goals/     first-time setup + "update goals" (Onboarding)
+  gym/       workout screen, rest timer, exercise picker, routines, summary + PRs, detail pages
   progress/  Progress sections: weight, nutrition, steps (+ range picker)
   score/     weekly score card, recap, score history, "done logging today"
   nav/       AppShell (login + first-time setup gates), TabBar, AddSheet (the ＋ sheet)
@@ -79,5 +81,6 @@ tests/e2e/   Playwright tests
   - Tokens live in `app/globals.css` under `@theme`. The katakana name (カロリ) is in `lib/config.ts`.
 - Without Supabase keys the app still runs, and shows a "Setup not finished" notice.
 - **iPhone Shortcut endpoints** (`/api/ingest/steps`, `/api/ingest/weight`): the Shortcut sends `Authorization: Bearer kar_…`. Only a SHA-256 hash of each key is stored (`api_tokens`); the database functions `ingest_steps` / `ingest_weight` match the hash and write to that account only, so the server needs no secret key.
+- **Workout in progress** lives on the phone (`localStorage`, `components/gym/draftStore.ts`), written after every change, so it survives closing the app or a dead zone at the gym. Finish saves it in one go; every row has its own id, so a failed save can simply be retried. The maths (e1RM = weight × (1 + reps ÷ 30), PRs, volume) is in `lib/gym.ts`, the workout model in `lib/gym-draft.ts`.
 - **Charts** are small hand-made SVGs (`components/charts`): one color per measure, a solid target line with a direct label, tap (or arrow keys) to read a day, and a hidden table for VoiceOver. Ranges over a month show weekly, then monthly, averages.
 - E2E tests run in Chromium with iPhone 15 emulation (WebKit isn't available in the build environment). Always test real installs on an actual iPhone too.

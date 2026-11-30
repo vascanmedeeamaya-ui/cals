@@ -123,7 +123,6 @@ export function MeView() {
         <InstallHint variant="card" />
 
         <Group title="Coming next" jp="近日">
-          <Row label="Gym log" value="Stage 4" />
           <Row label="AI photo & adaptive targets" value="Stage 5" />
           <Row label="Export my data" value="Stage 6" />
         </Group>

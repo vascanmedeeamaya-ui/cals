@@ -7,8 +7,10 @@ import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { BodyProvider } from "@/components/body/BodyProvider";
 import { LogProvider, useLog } from "@/components/food/LogProvider";
+import { GymProvider } from "@/components/gym/GymProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
 import { useSteps } from "@/lib/data/body-hooks";
+import { useExercises } from "@/lib/data/gym-hooks";
 import { useProfile } from "@/lib/data/goal-hooks";
 import { AddSheet } from "./AddSheet";
 import { TabBar } from "./TabBar";
@@ -41,12 +43,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <LogProvider>
       <BodyProvider>
-        <OnboardingGate>
-          <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
-          {status === "not-configured" && <SetupPill />}
-          <TabBar onAdd={() => setAddOpen(true)} />
-          <AddSheet open={addOpen} onClose={closeAdd} />
-        </OnboardingGate>
+        <GymProvider>
+          <OnboardingGate>
+            <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
+            {status === "not-configured" && <SetupPill />}
+            <TabBar onAdd={() => setAddOpen(true)} />
+            <AddSheet open={addOpen} onClose={closeAdd} />
+          </OnboardingGate>
+        </GymProvider>
       </BodyProvider>
     </LogProvider>
   );
@@ -58,6 +62,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   const { today } = useLog();
   const profile = useProfile();
   const steps = useSteps(); // a stage 3 table: tells us if that update is missing
+  const exercises = useExercises(); // stage 4
   if (status !== "signed-in") return children;
   // No loading screen here on purpose: if loading the profile fails and is retried,
   // swapping screens would unmount and remount the page in a loop.
@@ -74,7 +79,7 @@ function OnboardingGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {steps.error && isMissingTable(steps.error) && <DbUpdatePill />}
+      {((steps.error && isMissingTable(steps.error)) || (exercises.error && isMissingTable(exercises.error))) && <DbUpdatePill />}
     </>
   );
 }

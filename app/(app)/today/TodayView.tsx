@@ -10,6 +10,7 @@ import { PortionSheet } from "@/components/food/PortionSheet";
 import { QuickAddSheet } from "@/components/food/QuickAddSheet";
 import { InstallHint } from "@/components/pwa/InstallHint";
 import { BodyTiles } from "@/components/body/BodyTiles";
+import { GymCard } from "@/components/gym/GymCard";
 import { DayComplete } from "@/components/score/DayComplete";
 import { WeekCard } from "@/components/score/WeekCard";
 import { Card } from "@/components/ui/Card";
@@ -179,7 +180,12 @@ export function TodayView() {
 
         {connected && <WeekCard data={scoreData} />}
 
-        {connected && date && today && <BodyTiles date={date} today={today} />}
+        {connected && date && today && (
+          <>
+            <BodyTiles date={date} today={today} />
+            <GymCard date={date} today={today} />
+          </>
+        )}
 
         <section aria-label="Meals" className="space-y-3">
           {connected && slotsQuery.isLoading

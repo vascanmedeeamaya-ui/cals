@@ -1,14 +1,13 @@
 "use client";
 
-import { Dumbbell } from "lucide-react";
 import { useState } from "react";
 import { useLog } from "@/components/food/LogProvider";
+import { GymSection } from "@/components/progress/GymSection";
 import { NutritionSection } from "@/components/progress/NutritionSection";
 import { RangePicker } from "@/components/progress/RangePicker";
 import { StepsSection } from "@/components/progress/StepsSection";
 import { WeightSection } from "@/components/progress/WeightSection";
 import { ScoreHistory } from "@/components/score/ScoreHistory";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { type Range } from "@/lib/body";
 import { cn } from "@/lib/cn";
@@ -24,7 +23,7 @@ const SEGMENTS = [
 type Segment = (typeof SEGMENTS)[number]["id"];
 
 /** Sections that use the time range (it's shared, so switching keeps the same period). */
-const RANGED: Segment[] = ["weight", "nutrition", "steps"];
+const RANGED: Segment[] = ["weight", "nutrition", "steps", "gym"];
 
 export function ProgressView() {
   const [active, setActive] = useState<Segment>("weight");
@@ -60,9 +59,7 @@ export function ProgressView() {
         ) : active === "steps" ? (
           <StepsSection range={range} today={today} />
         ) : active === "gym" ? (
-          <EmptyState icon={Dumbbell} color="var(--color-gym)" title="Training" jp="稽古">
-            Sessions per week, volume and PRs. Arrives in stage 4.
-          </EmptyState>
+          <GymSection range={range} today={today} />
         ) : (
           <ScoreHistory data={scoreData} />
         )}

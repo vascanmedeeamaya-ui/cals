@@ -79,7 +79,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 
 | Table | What it holds | Key columns |
 |---|---|---|
-| `profiles` | me | sex, birthdate, height_cm, activity_level, country_code, timezone, step_goal (10000), rest_timer_s (90), ai_daily_cap (40) |
+| `profiles` | me | sex, birthdate, height_cm, activity_level, country_code, timezone, step_goal (10000), rest_timer_s (90, added in stage 4), ai_daily_cap (40, stage 5) |
 | `goal_history` | targets over time | effective_from (date), goal_type (cut/maintain/bulk), rate_kg_per_week, kcal, protein_g, carbs_g, fat_g, source (formula/manual/adaptive) |
 | `meal_slots` | Breakfast/Lunch/Dinner/Snacks (editable) | name, sort_order, starts_at (time, for auto-pick) |
 | `foods` | my custom foods + cached OFF/USDA products | source (off/usda/custom), external_id, barcode, name, brand, image_url, basis (g/ml), kcal/protein/carbs/fat/fiber/sugar/satfat/sodium **per 100**, serving_g, serving_label, portions (json), is_favorite, use_count, last_used_at, copied_from_id |
@@ -91,8 +91,9 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 | `api_tokens` | Shortcut keys | token_hash (SHA-256, write-only from the app), hint (last 4 characters), label, last_used_at, revoked_at. The ingest functions `ingest_steps` / `ingest_weight` (security definer) check the hash, so no service key is needed |
 | `exercises` | library (about 100 seeded + my custom ones) | name, muscle_group, equipment, kind (weight_reps/bodyweight_reps/timed) |
 | `routines` + `routine_exercises` | "Push Day" | sort_order, target_sets, target_reps, rest_s |
-| `workouts` | sessions | started_at, ended_at, routine_id, notes, kind (full/checkin), status (in_progress/finished) |
+| `workouts` | sessions | workout_date, started_at, ended_at, routine_id, name, notes, kind (full/checkin), status (in_progress/finished). The workout in progress is kept on the phone and saved when I tap Finish (status in_progress is reserved for syncing it later) |
 | `workout_exercises` + `workout_sets` | what I lifted | weight_kg, reps, duration_s, distance_m, rpe, completed_at |
+| `set_history` (view) | every completed set of finished workouts, flat | for "last time", PRs and exercise charts (security_invoker, so RLS applies) |
 | ~~`weekly_score_snapshots`~~ | not needed | Built in stage 2: scores are worked out live from `daily_totals` + `day_status` + `goal_history`, so editing a past week updates its score automatically |
 | `day_status` | "done logging" marks | log_date, status (complete/incomplete) |
 | `daily_totals` (view) | per-day sums | log_date, entries, kcal, protein_g, carbs_g, fat_g (security_invoker, so RLS applies) |
