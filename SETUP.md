@@ -187,6 +187,7 @@ Karori works fully without this. AI photo, "Describe a meal" and label scans use
 | **Forgot password** | Tap **Forgot password?** in the app. Open the email, tap the link, choose a new password, then log in in the Home Screen app. The free email service only sends to your own Supabase account's email, so use that address. Check spam. |
 | **"New accounts are turned off"** | Sign-ups were turned off before your account was created. Turn them on (step 5), create the account, then turn them off again. |
 | Logged in in Safari, but the app asks me to log in | Expected: they're separate on iPhone. Log in inside the Home Screen app (your saved password fills in). |
+| **"Waiting to sync"** at the bottom | Food you logged without signal is safe on the phone. It sends itself once you're online again (or tap the pill). |
 | The app didn't update after a change | Close Karori completely (swipe it away in the app switcher) and open it again. |
 | The Shortcut says **"Missing token"** or **"not valid"** | Check the header: key `Authorization`, value `Bearer` + a space + your key. If the key was revoked or lost, make a new one in **Me → Apple Health** and paste it into the Shortcut. |
 | The Shortcut says **"needs the stage 3 update"** | Run step 6 again (copy, paste, Run). |

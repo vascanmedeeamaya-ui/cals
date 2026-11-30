@@ -19,7 +19,7 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 | 3 | Weight log + smoothed trend, steps (typed in, or sent by an iPhone Shortcut with a personal key), Progress charts for weight, nutrition and steps | ✅ done |
 | 4 | Gym: ~100-exercise library + my own, routines, workout screen with last time's numbers and a rest timer (saved on the phone after every change), summary with PRs, calendar, history (edit/delete), exercise pages with an e1RM chart, quick check-in, sessions per week | ✅ done |
 | 5 | AI: meal photo or description → estimate → review → log (USDA nutrients when they clearly match), label scan for custom foods, daily AI limit; weekly check-in with adaptive maintenance and a suggested target (never applied by itself) | ✅ done |
-| 6 | Offline outbox, polish, data export | next |
+| 6 | Logging with no signal (outbox + sync pill), the app opening offline with saved data, data export (JSON of everything + CSVs), readable text contrast, Reduce Motion support | ✅ done |
 
 ## Tech
 
@@ -59,7 +59,9 @@ components/
   body/      weight and steps sheets, Today tiles, Apple Health (Shortcut keys + guide)
   charts/    small SVG charts (bars with a target line, weight + trend)
   food/      food logging: search, scanner, portions, quick add, saved meals
-  goals/     first-time setup + "update goals" (Onboarding)
+  goals/     first-time setup + "update goals" (Onboarding), weekly check-in
+  me/        Me sections (data export)
+  offline/   SyncProvider: sends food-log changes made without signal
   gym/       workout screen, rest timer, exercise picker, routines, summary + PRs, detail pages
   progress/  Progress sections: weight, nutrition, steps (+ range picker)
   score/     weekly score card, recap, score history, "done logging today"
@@ -83,6 +85,7 @@ tests/e2e/   Playwright tests
   - Tokens live in `app/globals.css` under `@theme`. The katakana name (カロリ) is in `lib/config.ts`.
 - Without Supabase keys the app still runs, and shows a "Setup not finished" notice.
 - **iPhone Shortcut endpoints** (`/api/ingest/steps`, `/api/ingest/weight`): the Shortcut sends `Authorization: Bearer kar_…`. Only a SHA-256 hash of each key is stored (`api_tokens`); the database functions `ingest_steps` / `ingest_weight` match the hash and write to that account only, so the server needs no secret key.
+- **Offline**: food-log changes that can't reach the database go into an outbox on the phone (`lib/offline/outbox.ts`, localStorage) and are shown right away; `SyncProvider` sends them in order when the connection is back (each entry has its own id, so a retry never duplicates). The data cache is saved in IndexedDB (React Query persister, selected queries only), so Today, recent foods and favorites open with no signal; it's wiped on sign out.
 - **Workout in progress** lives on the phone (`localStorage`, `components/gym/draftStore.ts`), written after every change, so it survives closing the app or a dead zone at the gym. Finish saves it in one go; every row has its own id, so a failed save can simply be retried. The maths (e1RM = weight × (1 + reps ÷ 30), PRs, volume) is in `lib/gym.ts`, the workout model in `lib/gym-draft.ts`.
 - **AI** (`lib/server/claude.ts`, `lib/server/ai.ts`): the Anthropic SDK with structured outputs (Zod schemas in `lib/ai/schemas.ts`), Claude Opus 5.5 by default (`ANTHROPIC_MODEL` to change), adaptive thinking with an explicit effort per task, and server-side refusal fallbacks. The stop reason is checked before the answer is read. Photos are shrunk in the browser (1,568 px, JPEG 80%) and never stored. Each request counts against a daily cap enforced in the database (`use_ai_request()`). USDA nutrients replace Claude's only when the names match and the calories per 100 g are within ±35% (`lib/ai/match.ts`).
 - **Adaptive maintenance** (`lib/tdee.ts`): average intake on complete days − trend change × 7,700 ÷ days, over 28 days; needs 14 days of history, 10 complete days and 6 weigh-ins; leans on the formula while data is thin; moves at most 150 kcal a week.

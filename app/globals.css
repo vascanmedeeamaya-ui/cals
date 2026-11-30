@@ -19,8 +19,8 @@
   --color-hairline: rgb(232 224 236 / 0.07);
 
   --color-label: #ebe6ea;
-  --color-label-2: rgb(235 230 234 / 0.6);
-  --color-label-3: rgb(235 230 234 / 0.34);
+  --color-label-2: rgb(235 230 234 / 0.7); /* ≥ 6:1 on cards */
+  --color-label-3: rgb(235 230 234 / 0.56); /* ≈ 4.5:1 on cards: hints stay readable */
 
   --color-brand: #d9a9a2; /* sakura-nezumi */
   --color-on-accent: #29242a; /* text on accent-colored buttons */

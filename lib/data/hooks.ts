@@ -5,6 +5,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import type { LogEntry } from "@/lib/food/entries";
 import type { FoodData, FoodHit } from "@/lib/food/types";
 import { getSupabase } from "@/lib/supabase/client";
+import { enqueue, isNetworkError, outboxFor, withPending, type OutboxOp } from "@/lib/offline/outbox";
 import * as api from "./foods";
 
 export const keys = {
@@ -34,7 +35,24 @@ export function useMealSlots() {
 }
 
 export function useDayEntries(date: string | null) {
-  return useQuery({ queryKey: keys.day(date ?? ""), queryFn: () => api.fetchDayEntries(sb(), date!), enabled: useReady() && !!date });
+  const userId = useAuth().user?.id;
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: keys.day(date ?? ""),
+    // What the server has, plus my changes still waiting to sync (made without signal).
+    // With no signal: what was last shown, plus those changes — never an empty day.
+    queryFn: async () => {
+      try {
+        return withPending(await api.fetchDayEntries(sb(), date!), outboxFor(userId), date!);
+      } catch (e) {
+        if (!isNetworkError(e)) throw e;
+        return withPending(qc.getQueryData<LogEntry[]>(keys.day(date!)) ?? [], outboxFor(userId), date!);
+      }
+    },
+    // Runs even when the phone says it's offline (the fallback above handles it).
+    networkMode: "always",
+    enabled: useReady() && !!date,
+  });
 }
 
 export function useRecentFoods() {
@@ -85,9 +103,32 @@ export function lookupBarcode(code: string): Promise<FoodData | null> {
   return foodApi<{ food: FoodData | null }>(`/api/food/barcode/${encodeURIComponent(code)}`).then((b) => b.food);
 }
 
+/**
+ * Runs a change to my log, or keeps it in the outbox (on the phone) when there's no
+ * connection; it's sent later by the SyncProvider. Changes go in order: while anything
+ * is waiting, new changes wait behind it.
+ */
+async function sendOrQueue(userId: string | undefined, kind: OutboxOp["kind"], entries: LogEntry[], send: () => Promise<void>): Promise<"sent" | "queued"> {
+  if (userId && outboxFor(userId).length > 0) {
+    enqueue({ kind, entries, userId });
+    return "queued";
+  }
+  try {
+    await send();
+    return "sent";
+  } catch (e) {
+    if (userId && isNetworkError(e)) {
+      enqueue({ kind, entries, userId });
+      return "queued";
+    }
+    throw e;
+  }
+}
+
 /** Everything that changes my log, with instant (optimistic) updates on screen. */
 export function useLogActions() {
   const qc = useQueryClient();
+  const userId = useAuth().user?.id;
 
   const refreshFoods = () => {
     void qc.invalidateQueries({ queryKey: ["foods"] });
@@ -96,7 +137,8 @@ export function useLogActions() {
   };
 
   const add = useMutation({
-    mutationFn: (entries: LogEntry[]) => api.insertEntries(sb(), entries),
+    networkMode: "always", // runs offline too: the outbox takes over
+    mutationFn: (entries: LogEntry[]) => sendOrQueue(userId, "add", entries, () => api.insertEntries(sb(), entries)),
     onMutate: async (entries) => {
       const dates = [...new Set(entries.map((e) => e.log_date))];
       await Promise.all(dates.map((d) => qc.cancelQueries({ queryKey: keys.day(d) })));
@@ -110,31 +152,36 @@ export function useLogActions() {
         qc.setQueryData<LogEntry[]>(keys.day(d), (old = []) => old.filter((o) => !entries.some((e) => e.id === o.id)));
       }
     },
-    onSettled: (_d, _e, entries) => {
+    onSettled: (result, _e, entries) => {
+      if (result === "queued") return; // shown already; refreshed after it syncs
       for (const d of new Set(entries.map((e) => e.log_date))) void qc.invalidateQueries({ queryKey: keys.day(d) });
       refreshFoods();
     },
   });
 
   const remove = useMutation({
-    mutationFn: (entries: LogEntry[]) => api.deleteEntries(sb(), entries.map((e) => e.id)),
+    networkMode: "always",
+    mutationFn: (entries: LogEntry[]) => sendOrQueue(userId, "remove", entries, () => api.deleteEntries(sb(), entries.map((e) => e.id))),
     onMutate: (entries) => {
       for (const d of new Set(entries.map((e) => e.log_date))) {
         qc.setQueryData<LogEntry[]>(keys.day(d), (old = []) => old.filter((o) => !entries.some((e) => e.id === o.id)));
       }
     },
-    onSettled: (_d, _e, entries) => {
+    onSettled: (result, _e, entries) => {
+      if (result === "queued") return;
       for (const d of new Set(entries.map((e) => e.log_date))) void qc.invalidateQueries({ queryKey: keys.day(d) });
       void qc.invalidateQueries({ queryKey: ["totals"] });
     },
   });
 
   const update = useMutation({
-    mutationFn: (entry: LogEntry) => api.updateEntry(sb(), entry),
+    networkMode: "always",
+    mutationFn: (entry: LogEntry) => sendOrQueue(userId, "update", [entry], () => api.updateEntry(sb(), entry)),
     onMutate: (entry) => {
       qc.setQueryData<LogEntry[]>(keys.day(entry.log_date), (old = []) => old.map((o) => (o.id === entry.id ? entry : o)));
     },
-    onSettled: (_d, _e, entry) => {
+    onSettled: (result, _e, entry) => {
+      if (result === "queued") return;
       void qc.invalidateQueries({ queryKey: keys.day(entry.log_date) });
       refreshFoods();
     },

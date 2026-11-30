@@ -9,6 +9,7 @@ import { AiProvider } from "@/components/ai/AiProvider";
 import { BodyProvider } from "@/components/body/BodyProvider";
 import { LogProvider, useLog } from "@/components/food/LogProvider";
 import { GymProvider } from "@/components/gym/GymProvider";
+import { SyncProvider } from "@/components/offline/SyncProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
 import { useCheckIns } from "@/lib/data/ai";
 import { useSteps } from "@/lib/data/body-hooks";
@@ -44,18 +45,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <LogProvider>
-      <BodyProvider>
-        <GymProvider>
-          <AiProvider>
-            <OnboardingGate>
-              <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
-              {status === "not-configured" && <SetupPill />}
-              <TabBar onAdd={() => setAddOpen(true)} />
-              <AddSheet open={addOpen} onClose={closeAdd} />
-            </OnboardingGate>
-          </AiProvider>
-        </GymProvider>
-      </BodyProvider>
+      <SyncProvider>
+        <BodyProvider>
+          <GymProvider>
+            <AiProvider>
+              <OnboardingGate>
+                <main className="mx-auto max-w-lg px-safe pb-[calc(env(safe-area-inset-bottom)+7rem)]">{children}</main>
+                {status === "not-configured" && <SetupPill />}
+                <TabBar onAdd={() => setAddOpen(true)} />
+                <AddSheet open={addOpen} onClose={closeAdd} />
+              </OnboardingGate>
+            </AiProvider>
+          </GymProvider>
+        </BodyProvider>
+      </SyncProvider>
     </LogProvider>
   );
 }

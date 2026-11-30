@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { AppleHealthSheet } from "@/components/body/AppleHealthSheet";
 import { StepGoalSheet } from "@/components/body/StepGoalSheet";
 import { AiCapSheet } from "@/components/ai/AiCapSheet";
+import { ExportGroup } from "@/components/me/ExportGroup";
 import { useLog } from "@/components/food/LogProvider";
 import { Onboarding } from "@/components/goals/Onboarding";
 import { InstallHint } from "@/components/pwa/InstallHint";
@@ -131,15 +132,14 @@ export function MeView() {
           <Group title={aiEnabled ? "AI & adaptive targets" : "Adaptive targets"} jp={aiEnabled ? "AI" : "見直し"}>
             {aiEnabled && <Row label="AI requests today" value={<span data-testid="me-ai-used">{aiUsed.data ?? 0} of {p.ai_daily_cap}</span>} />}
             {aiEnabled && <ButtonRow label="Daily AI limit" value={<span data-testid="me-ai-cap">{p.ai_daily_cap}</span>} onClick={() => setAiCapOpen(true)} />}
-            <Row label="Real maintenance" value={lastCheckIn ? `~${formatKcal(lastCheckIn.est_tdee)} kcal` : "after 2 weeks of logging"} />
+            <Row label="Real maintenance" value={lastCheckIn ? `~${formatKcal(lastCheckIn.est_tdee)} kcal` : "in ~2 weeks"} />
           </Group>
         )}
 
+        {status === "signed-in" && today && <ExportGroup today={today} />}
+
         <InstallHint variant="card" />
 
-        <Group title="Coming next" jp="近日">
-          <Row label="Export my data" value="Stage 6" />
-        </Group>
 
         {status === "signed-in" && (
           <button

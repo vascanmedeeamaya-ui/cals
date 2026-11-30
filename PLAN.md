@@ -38,7 +38,7 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
 | Animation / celebrations | `motion`; the sakura petal shower (hanafubuki) is a small custom canvas animation in `lib/celebrate.ts` | 14.x |
 | Database / auth | `@supabase/supabase-js`, `@supabase/ssr` | 2.119.x, 0.12.x |
 | Data fetching / validation | `@tanstack/react-query`, `zod` | 5.x, 4.x |
-| Offline storage | `dexie` | 4.4.x |
+| Offline storage | the outbox in `localStorage` (small, written instantly); the read cache in IndexedDB via `@tanstack/react-query-persist-client` + `idb-keyval` (no Dexie needed) | 5.x / 6.x |
 | PWA / service worker | `serwist` runtime + Serwist's Next.js caching rules (`@serwist/turbopack/worker`), bundled by a small esbuild script into `public/sw.js`. (Serwist's Turbopack route handler doesn't support Cache Components yet.) | 9.6.x |
 | Barcode (works in iOS Safari) | `barcode-detector` (ZXing-wasm polyfill) | 3.2.x |
 | Charts | small custom SVG components (`components/charts`), no chart library: lighter, and drawn to match the app | — |
@@ -67,7 +67,7 @@ lib/
   scoring/weekly-score.ts pure function + config  (unit-tested)
   targets/                Mifflin-St Jeor, macros, adaptive TDEE (unit-tested)
   gym/                    e1RM (Epley), PR detection (unit-tested)
-  offline/                Dexie outbox + sync
+  offline/                outbox (lib/offline) + SyncProvider (components/offline)
   supabase/               clients (browser + server)
 supabase/migrations/      SQL schema + RLS + seed exercises
 tests/                    vitest unit + playwright e2e
