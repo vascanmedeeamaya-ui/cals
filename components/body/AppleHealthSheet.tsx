@@ -62,7 +62,7 @@ function AppleHealthGuide() {
   return (
     <div className="space-y-5 text-[15px] leading-snug">
       <p className="text-label-2">
-        Web apps can&apos;t read Apple Health, so a <b className="text-label">Shortcut</b> on your iPhone sends your steps to Karori every night. You set it up once (about 5 minutes).
+        Web apps can&apos;t read Apple Health, so a <b className="text-label">Shortcut</b> on your iPhone sends your steps to Karori, each time you open an app you use every day. You set it up once (about 5 minutes).
       </p>
 
       <Step n={1} title="Make your key">
@@ -88,10 +88,10 @@ function AppleHealthGuide() {
       <Step n={2} title="Build the Shortcut">
         <ol className="list-decimal space-y-2 pl-5 text-label-2 marker:text-label-3">
           <li>
-            Open the <b className="text-label">Shortcuts</b> app → <b className="text-label">Automation</b> (bottom) → <b className="text-label">+</b> → <b className="text-label">Time of Day</b>.
+            Open the <b className="text-label">Shortcuts</b> app → <b className="text-label">Automation</b> (bottom) → <b className="text-label">+</b> → <b className="text-label">App</b>.
           </li>
           <li>
-            Pick <b className="text-label">23:30</b>, <b className="text-label">Daily</b>, and <b className="text-label">Run Immediately</b> → <b className="text-label">Next</b> → <b className="text-label">New Blank Automation</b>.
+            Choose an app you open every day (like WhatsApp or Instagram), tick <b className="text-label">Is Opened</b>, pick <b className="text-label">Run Immediately</b>, and turn off <b className="text-label">Notify When Run</b> → <b className="text-label">Next</b> → <b className="text-label">New Blank Automation</b>.
           </li>
           <li>
             Add <b className="text-label">Find Health Samples</b>. Set Type to <b className="text-label">Steps</b>, Start Date <b className="text-label">is today</b>, and Group By <b className="text-label">Day</b>.
@@ -114,10 +114,13 @@ function AppleHealthGuide() {
             </ul>
           </li>
           <li>
-            Tap <b className="text-label">Done</b>. To test it now, open the automation and tap ▶. Today&apos;s steps appear on Karori&apos;s Today screen.
+            Tap <b className="text-label">Done</b>. To test it, open the app you chose, then come back: today&apos;s steps appear on Karori&apos;s Today screen.
           </li>
         </ol>
-        <p className="mt-3 text-[13px] text-label-3">Button names can differ a little between iOS versions. Want updates during the day too? Make the same automation for 13:00 and 18:00.</p>
+        <p className="mt-3 rounded-xl bg-surface-3/60 p-3 text-[13px] text-label-2" data-testid="locked-note">
+          <b className="text-label">Why an app, not a time?</b> iPhone keeps Health data locked while the phone is locked, so a Shortcut set for 23:30 can&apos;t read your steps if the phone is asleep then. Opening an app means the phone is unlocked, so it always works. Already made a 23:30 one? Keep it, and add this one too (with a new key from step 1, or the same one).
+        </p>
+        <p className="mt-3 text-[13px] text-label-3">Button names can differ a little between iOS versions.</p>
       </Step>
 
       <details className="rounded-2xl bg-surface-2 p-4">

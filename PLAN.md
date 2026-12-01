@@ -22,7 +22,7 @@ Written from `APP_BRIEF.md`. This is the map for the build. Each phase ends with
  │  • RLS on all  │        │  /api/ingest/* ← iOS Shortcut│
  └────────────────┘        └──────────────────────────────┘
                                 ▲
-              iPhone Shortcut ──┘ (every night: today's steps)
+              iPhone Shortcut ──┘ (when I open an app: today's steps)
 ```
 
 - **My own data** (logs, weights, workouts…) goes straight from the app to Supabase. It's protected by login + Row Level Security, so only my account can read or write it.

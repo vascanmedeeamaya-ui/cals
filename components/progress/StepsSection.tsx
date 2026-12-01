@@ -55,7 +55,7 @@ export function StepsSection({ range, today }: { range: Range; today: string }) 
             </div>
           }
         >
-          A small iPhone Shortcut can send your steps from Apple Health every night.
+          A small iPhone Shortcut can send your steps from Apple Health automatically.
         </EmptyState>
         {sheets}
       </>

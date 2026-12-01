@@ -150,12 +150,14 @@ test("marking today complete counts it toward this week's score (and can be undo
   await expect(page.getByTestId("day-complete")).toBeVisible();
   await expect(page.getByTestId("hanafubuki")).toBeAttached(); // a few petals for a completed day
   await expect(page.getByTestId("week-score")).toContainText("1 day");
-  await expect(page.getByTestId("week-grade")).toHaveText("A+");
+  // A+ on a Monday; later in the week, the unlogged days before today cost consistency points.
+  await expect(page.getByTestId("week-grade")).toHaveText(daysSinceMonday() === 0 ? "A+" : /^[A-F]/);
   expect(fake.tables.day_status).toEqual([expect.objectContaining({ log_date: today(), status: "complete" })]);
   // This week's details now show today's total; later days stay blank until they're over.
   await page.getByTestId("week-card").click();
   const todayRow = page.getByTestId("recap-sheet").getByTestId("day-total").nth(daysSinceMonday());
   await expect(todayRow).toContainText("1,900 kcal");
+  if (daysSinceMonday() > 0) await expect(page.getByTestId("day-total").first()).toContainText("Nothing logged");
   if (daysSinceMonday() < 6) await expect(page.getByTestId("day-total").last()).toHaveText(/—/);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("recap-sheet")).toBeHidden();
