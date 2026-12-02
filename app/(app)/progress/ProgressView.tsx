@@ -18,7 +18,7 @@ const SEGMENTS = [
   { id: "nutrition", label: "Nutrition" },
   { id: "steps", label: "Steps" },
   { id: "gym", label: "Gym" },
-  { id: "scores", label: "Scores" },
+  { id: "scores", label: "Weeks" },
 ] as const;
 type Segment = (typeof SEGMENTS)[number]["id"];
 

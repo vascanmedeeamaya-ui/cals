@@ -10,12 +10,12 @@ import { SCORE_CONFIG, type ScoredDay, type WeekScore } from "@/lib/score";
 import type { GoalType } from "@/lib/targets";
 
 const GOAL_PHRASE: Record<GoalType, string> = { cut: "losing fat", maintain: "maintaining", bulk: "building muscle" };
-import { gradeColor, shortDay, weekdayJp, weekdayName, weekRange } from "./format";
+import { shortDay, WEEK_WORDS, weekdayJp, weekdayName, weekRange } from "./format";
 
-/** A week's score with its breakdown, explained in plain words. */
+/** How a week went: a kind word (no grades), then what happened, in plain words. */
 export function RecapSheet({ week, open, onClose, celebrateIfGreat = false }: { week: WeekScore | null; open: boolean; onClose: () => void; celebrateIfGreat?: boolean }) {
   return (
-    <Sheet open={open && !!week} onClose={onClose} title={week ? `Week of ${weekRange(week.weekStart, week.weekEnd)}` : ""} jp="週の成績" testId="recap-sheet">
+    <Sheet open={open && !!week} onClose={onClose} title={week ? `Week of ${weekRange(week.weekStart, week.weekEnd)}` : ""} jp="振り返り" testId="recap-sheet">
       {week && <Recap week={week} celebrateIfGreat={celebrateIfGreat} />}
     </Sheet>
   );
@@ -24,14 +24,14 @@ export function RecapSheet({ week, open, onClose, celebrateIfGreat = false }: { 
 function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: boolean }) {
   const fired = useRef(false);
   useEffect(() => {
-    if (celebrateIfGreat && !fired.current && week.finished && (week.score ?? 0) >= 90) {
+    if (celebrateIfGreat && !fired.current && week.finished && week.word === "great") {
       fired.current = true;
       const t = setTimeout(celebrate, 350);
       return () => clearTimeout(t);
     }
   }, [celebrateIfGreat, week]);
 
-  if (week.score == null) {
+  if (week.word == null) {
     return (
       <div className="space-y-5">
         <p className="rounded-2xl bg-surface-2 p-4 text-[15px] leading-snug text-label-2" data-testid="recap-empty">
@@ -42,7 +42,7 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
     );
   }
 
-  const max = SCORE_CONFIG.points;
+  const word = WEEK_WORDS[week.word];
   const diff = week.actual - week.budget;
   const pct = week.deviation != null ? Math.round(week.deviation * 100) : 0;
   const goal = week.goalType ? GOAL_PHRASE[week.goalType] : "";
@@ -53,34 +53,32 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
   return (
     <div className="space-y-5" data-testid="recap">
       <div className="flex flex-col items-center pt-1">
-        <EnsoRing progress={week.score / 100} size={168} width={17} color={gradeColor(week.grade)} trackOpacity={0.16} label={`Score ${week.score} out of 100, grade ${week.grade}`}>
-          <div>
-            <p className="tabular font-serif text-[46px] font-semibold leading-none" data-testid="recap-score">
-              {week.score}
-            </p>
-            <p className="mt-1 font-serif text-[20px] font-semibold" style={{ color: gradeColor(week.grade) }} data-testid="recap-grade">
-              {week.grade}
-            </p>
-          </div>
+        <EnsoRing progress={1} size={150} width={15} color={word.color} trackOpacity={0.16} label={word.label}>
+          <span className="font-serif text-[54px] font-semibold leading-none" style={{ color: word.color }} aria-hidden>
+            {word.kanji}
+          </span>
         </EnsoRing>
-        <p className="mt-2 text-[13px] uppercase tracking-[0.16em] text-label-3">{week.finished ? "Final score" : "So far this week"}</p>
+        <p className="mt-3 font-serif text-[24px] font-semibold" data-testid="recap-word">
+          {word.label}
+        </p>
+        <p className="mt-0.5 text-[13px] uppercase tracking-[0.16em] text-label-3">{week.finished ? "How the week went" : "So far this week"}</p>
       </div>
 
       <div className="space-y-3">
-        <Part label="Calories" jp="カロリー" points={week.parts.calories} max={max.calories} color="var(--color-kcal)">
-          {formatKcal(Math.abs(diff))} kcal {diff <= 0 ? "under" : "over"} your budget ({pct > 0 ? "+" : pct < 0 ? "−" : ""}
-          {Math.abs(pct)}%) over {week.countedDays} counted {week.countedDays === 1 ? "day" : "days"}.
+        <Part label="Calories" jp="カロリー" color="var(--color-kcal)">
+          {formatKcal(Math.abs(diff))} kcal {diff <= 0 ? "under" : "over"} your plan ({pct > 0 ? "+" : pct < 0 ? "−" : ""}
+          {Math.abs(pct)}%) over {week.countedDays} complete {week.countedDays === 1 ? "day" : "days"}.
           {band && (
             <>
               {" "}
-              For {goal}, {band.fullFrom * 100 === -band.fullTo * 100 ? `within ±${Math.round(band.fullTo * 100)}%` : `${Math.round(-band.fullFrom * 100)}% under to ${Math.round(band.fullTo * 100)}% over`} scores full points.
+              For {goal}, anywhere {band.fullFrom * 100 === -band.fullTo * 100 ? `within ±${Math.round(band.fullTo * 100)}%` : `from ${Math.round(-band.fullFrom * 100)}% under to ${Math.round(band.fullTo * 100)}% over`} is right on track.
             </>
           )}
         </Part>
-        <Part label="Protein" jp="たんぱく質" points={week.parts.protein} max={max.protein} color="var(--color-protein)">
-          Target hit on {proteinDays} of {week.countedDays} counted {week.countedDays === 1 ? "day" : "days"}.
+        <Part label="Protein" jp="たんぱく質" color="var(--color-protein)">
+          Target hit on {proteinDays} of {week.countedDays} {week.countedDays === 1 ? "day" : "days"}.
         </Part>
-        <Part label="Consistency" jp="継続" points={week.parts.consistency} max={max.consistency} color="var(--color-steps)">
+        <Part label="Logging" jp="記録" color="var(--color-steps)">
           {week.countedDays} of {denominator} days fully logged{week.finished ? "" : " so far"}.
         </Part>
       </div>
@@ -89,10 +87,7 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
 
       <div className="flex flex-wrap gap-2" aria-label="Highlights">
         <Badge>
-          On target <b className="text-label">{week.onTargetDays}</b> {week.onTargetDays === 1 ? "day" : "days"}
-        </Badge>
-        <Badge>
-          Perfect <b className="text-label">{week.perfectDays}</b> {week.perfectDays === 1 ? "day" : "days"}
+          On track <b className="text-label">{week.onTargetDays}</b> {week.onTargetDays === 1 ? "day" : "days"}
         </Badge>
         {week.bestDay && (
           <Badge>
@@ -100,9 +95,7 @@ function Recap({ week, celebrateIfGreat }: { week: WeekScore; celebrateIfGreat: 
           </Badge>
         )}
       </div>
-      <p className="px-1 text-[12px] leading-snug text-label-3">
-        On target: within 10% of the day&apos;s calories. Perfect: calories right for your goal and protein hit.
-      </p>
+      <p className="px-1 text-[12px] leading-snug text-label-3">On track: within 10% of the day&apos;s calories. No grades here: a roughly on-track week is a great week.</p>
     </div>
   );
 }
@@ -139,22 +132,13 @@ function DayTotals({ days }: { days: ScoredDay[] }) {
   );
 }
 
-function Part({ label, jp, points, max, color, children }: { label: string; jp: string; points: number; max: number; color: string; children: React.ReactNode }) {
+function Part({ label, jp, color, children }: { label: string; jp: string; color: string; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-surface-2 p-4">
-      <div className="flex items-baseline justify-between">
-        <p className="text-[15px] font-semibold" style={{ color }}>
-          {label} <Jp className="ml-1">{jp}</Jp>
-        </p>
-        <p className="tabular text-[15px]">
-          <b>{Math.round(points)}</b>
-          <span className="text-label-3"> / {max}</span>
-        </p>
-      </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: `color-mix(in srgb, ${color} 18%, transparent)` }}>
-        <div className="h-full rounded-full" style={{ width: `${(points / max) * 100}%`, background: color }} />
-      </div>
-      <p className="mt-2 text-[13px] leading-snug text-label-2">{children}</p>
+      <p className="text-[15px] font-semibold" style={{ color }}>
+        {label} <Jp className="ml-1">{jp}</Jp>
+      </p>
+      <p className="mt-1.5 text-[14px] leading-snug text-label-2">{children}</p>
     </div>
   );
 }

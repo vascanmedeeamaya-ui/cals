@@ -3,7 +3,7 @@
 A personal nutrition and fitness app that installs on an iPhone's Home Screen (a PWA). It does three things:
 
 1. **Log food fast:** barcode scan, search, AI photo/text estimates, quick add (calories, protein, carbs, fat).
-2. **Score each week:** Monday→Sunday, a 0–100 score with a letter grade against your goals.
+2. **Look back on each week:** Monday→Sunday, a kind word (Great, Good or Steady; no grades) and plain facts against your goals.
 3. **Track progress:** weight trend, steps (from Apple Health via an iOS Shortcut), and a full gym log.
 
 - **Setting it up?** Read **[SETUP.md](SETUP.md)** (written for beginners).
@@ -64,7 +64,7 @@ components/
   offline/   SyncProvider: sends food-log changes made without signal
   gym/       workout screen, exercise picker, routines, summary + PRs, detail pages
   progress/  Progress sections: weight, nutrition, steps (+ range picker)
-  score/     weekly score card, recap, score history, "done logging today"
+  score/     weekly card (kind words), recap, weeks history, "done logging today"
   nav/       AppShell (login + first-time setup gates), TabBar, AddSheet (the ＋ sheet)
   pwa/       service worker registration, iPhone install instructions
   ui/        Ring, Sheet, Card, PageHeader, EmptyState

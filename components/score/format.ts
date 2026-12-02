@@ -1,4 +1,5 @@
 import { fromIsoDate } from "@/lib/dates";
+import type { WeekWord } from "@/lib/score";
 
 /** "23–29 Nov", or "28 Nov – 4 Dec" across months. */
 export function weekRange(start: string, end: string): string {
@@ -24,10 +25,18 @@ export function weekdayJp(date: string): string {
   return "日月火水木金土"[fromIsoDate(date).getDay()];
 }
 
-/** A grade's color: calm sage for A, sand for B, persimmon for C and below. */
-export function gradeColor(grade: string | null): string {
-  if (!grade) return "var(--color-label-3)";
-  if (grade.startsWith("A")) return "var(--color-steps)";
-  if (grade.startsWith("B")) return "var(--color-carbs)";
-  return "var(--color-gym)";
+/**
+ * Each week's kind word, with a kanji for the ensō and a calm color (never red):
+ * 花 flower for a great week, 良 good, 歩 a step at a time.
+ */
+export const WEEK_WORDS: Record<WeekWord, { label: string; kanji: string; color: string }> = {
+  great: { label: "Great week", kanji: "花", color: "var(--color-brand)" },
+  good: { label: "Good week", kanji: "良", color: "var(--color-steps)" },
+  steady: { label: "Steady week", kanji: "歩", color: "var(--color-carbs)" },
+};
+
+/** "On track 3 of 4 days · protein 3" */
+export function weekFacts(w: { countedDays: number; onTargetDays: number; days: Array<{ proteinHit: boolean }> }): string {
+  const protein = w.days.filter((d) => d.proteinHit).length;
+  return `On track ${w.onTargetDays} of ${w.countedDays} ${w.countedDays === 1 ? "day" : "days"} · protein ${protein}`;
 }

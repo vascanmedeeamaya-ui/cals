@@ -6,8 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { EnsoRing } from "@/components/ui/EnsoRing";
 import { Jp } from "@/components/ui/Jp";
 import type { ScoreData } from "@/lib/data/goal-hooks";
-import type { WeekScore } from "@/lib/score";
-import { gradeColor } from "./format";
+import type { WeekScore, WeekWord } from "@/lib/score";
+import { WEEK_WORDS, weekFacts } from "./format";
 import { RecapSheet } from "./RecapSheet";
 
 const SEEN_KEY = "karori.recapSeen";
@@ -17,7 +17,8 @@ const subscribe = (cb: () => void) => {
 };
 
 /**
- * On Today: this week's score so far, and (after a week ends) last week's recap until I've seen it.
+ * On Today: how this week is going, in a kind word (no grades), and (after a week ends)
+ * last week's recap until I've seen it.
  */
 export function WeekCard({ data }: { data: ScoreData }) {
   const seenStored = useSyncExternalStore(subscribe, () => localStorage.getItem(SEEN_KEY), () => null);
@@ -26,7 +27,7 @@ export function WeekCard({ data }: { data: ScoreData }) {
   const { thisWeek, lastWeek, streaks } = data;
   if (data.isLoading || data.error || !thisWeek) return null;
 
-  const showRecap = lastWeek?.finished && lastWeek.score != null && (seenNow ?? seenStored) !== lastWeek.weekStart;
+  const showRecap = lastWeek?.finished && lastWeek.word != null && (seenNow ?? seenStored) !== lastWeek.weekStart;
 
   const openRecap = (week: WeekScore) => {
     localStorage.setItem(SEEN_KEY, week.weekStart);
@@ -36,18 +37,16 @@ export function WeekCard({ data }: { data: ScoreData }) {
 
   return (
     <>
-      {showRecap && lastWeek && (
+      {showRecap && lastWeek?.word && (
         <button type="button" onClick={() => openRecap(lastWeek)} className="w-full text-left" data-testid="last-week-card">
           <Card className="flex items-center gap-4 ring-brand/40">
-            <EnsoRing progress={lastWeek.score! / 100} size={52} width={7} seed={11} color={gradeColor(lastWeek.grade)} trackOpacity={0.2} label="">
-              <span className="font-serif text-[15px] font-semibold">{lastWeek.grade}</span>
-            </EnsoRing>
+            <WordRing word={lastWeek.word} seed={11} />
             <span className="min-w-0 flex-1">
               <span className="block text-[13px] font-semibold uppercase tracking-[0.12em] text-label-2">
                 Last week <Jp className="ml-1 normal-case">先週</Jp>
               </span>
               <span className="block text-[17px]">
-                <b className="tabular">{lastWeek.score}</b> out of 100 · see your recap
+                <b>{WEEK_WORDS[lastWeek.word].label}</b> · see your recap
               </span>
             </span>
             <ChevronRight size={20} className="text-label-3" aria-hidden />
@@ -57,21 +56,28 @@ export function WeekCard({ data }: { data: ScoreData }) {
 
       <button type="button" onClick={() => setOpen({ week: thisWeek, celebrate: false })} className="w-full text-left" data-testid="week-card">
         <Card className="flex items-center gap-4">
-          <EnsoRing progress={(thisWeek.score ?? 0) / 100} size={52} width={7} seed={13} color={gradeColor(thisWeek.grade)} trackOpacity={0.2} label="">
-            <span className="font-serif text-[15px] font-semibold" data-testid="week-grade">
-              {thisWeek.grade ?? "—"}
-            </span>
-          </EnsoRing>
+          {thisWeek.word ? (
+            <WordRing word={thisWeek.word} seed={13} />
+          ) : (
+            <EnsoRing progress={0} size={52} width={7} seed={13} color="var(--color-label-3)" trackOpacity={0.2} label="">
+              <span className="font-serif text-[15px] text-label-3">—</span>
+            </EnsoRing>
+          )}
           <span className="min-w-0 flex-1">
             <span className="block text-[13px] font-semibold uppercase tracking-[0.12em] text-label-2">
               This week <Jp className="ml-1 normal-case">今週</Jp>
             </span>
-            {thisWeek.score == null ? (
-              <span className="block text-[15px] leading-snug text-label-2">Your score starts once a day is complete.</span>
+            {thisWeek.word == null ? (
+              <span className="block text-[15px] leading-snug text-label-2">Your week starts once a day is complete.</span>
             ) : (
-              <span className="block text-[17px]" data-testid="week-score">
-                <b className="tabular">{thisWeek.score}</b> so far · {thisWeek.countedDays} {thisWeek.countedDays === 1 ? "day" : "days"}
-              </span>
+              <>
+                <span className="block text-[17px]" data-testid="week-word">
+                  <b>{WEEK_WORDS[thisWeek.word].label}</b> so far
+                </span>
+                <span className="block truncate text-[13px] text-label-2" data-testid="week-facts">
+                  {weekFacts(thisWeek)}
+                </span>
+              </>
             )}
           </span>
           {streaks.logging >= 2 && (
@@ -85,5 +91,17 @@ export function WeekCard({ data }: { data: ScoreData }) {
 
       <RecapSheet week={open?.week ?? null} open={!!open} onClose={() => setOpen(null)} celebrateIfGreat={open?.celebrate} />
     </>
+  );
+}
+
+/** A whole ensō in the week's calm color, with its kanji inside. */
+function WordRing({ word, seed }: { word: WeekWord; seed: number }) {
+  const w = WEEK_WORDS[word];
+  return (
+    <EnsoRing progress={1} size={52} width={7} seed={seed} color={w.color} trackOpacity={0.2} label="">
+      <span className="font-serif text-[19px] font-semibold" style={{ color: w.color }} aria-hidden>
+        {w.kanji}
+      </span>
+    </EnsoRing>
   );
 }

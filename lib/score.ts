@@ -49,19 +49,8 @@ export const SCORE_CONFIG = {
   } satisfies Record<GoalType, Band>,
   proteinFullAt: 0.95,
   onTargetTolerance: 0.1,
-  grades: [
-    [97, "A+"],
-    [93, "A"],
-    [90, "A−"],
-    [87, "B+"],
-    [83, "B"],
-    [80, "B−"],
-    [77, "C+"],
-    [73, "C"],
-    [70, "C−"],
-    [60, "D"],
-    [0, "F"],
-  ] as Array<[number, string]>,
+  /** The week's kind word: Great from this score (out of 100), Good from this, Steady otherwise. Never a fail. */
+  words: { great: 80, good: 60 },
 };
 
 export type ScoreConfig = typeof SCORE_CONFIG;
@@ -73,8 +62,11 @@ export function bandFactor(deviation: number, band: Band): number {
   return Math.max(0, (band.zeroAbove - deviation) / (band.zeroAbove - band.fullTo));
 }
 
-export function gradeFor(score: number, config: ScoreConfig = SCORE_CONFIG): string {
-  return config.grades.find(([min]) => score >= min)![1];
+/** A kind word for the week instead of a grade: being roughly on track is a great week, no perfection needed. */
+export type WeekWord = "great" | "good" | "steady";
+
+export function wordFor(score: number, config: ScoreConfig = SCORE_CONFIG): WeekWord {
+  return score >= config.words.great ? "great" : score >= config.words.good ? "good" : "steady";
 }
 
 /** Monday of the week containing `date`. */
@@ -112,8 +104,6 @@ export interface ScoredDay extends DayInput {
   /** Within ±10% of the day's calorie target. */
   onTarget: boolean;
   proteinHit: boolean;
-  /** Calories in the goal's full-points band and protein hit. */
-  perfect: boolean;
 }
 
 export interface WeekScore {
@@ -130,10 +120,10 @@ export interface WeekScore {
   /** (actual − budget) / budget over counted days. */
   deviation: number | null;
   parts: { calories: number; protein: number; consistency: number };
+  /** Used only to pick the word; Karori doesn't show it. */
   score: number | null;
-  grade: string | null;
+  word: WeekWord | null;
   onTargetDays: number;
-  perfectDays: number;
   /** The counted day closest to its calorie target. */
   bestDay: ScoredDay | null;
   days: ScoredDay[];
@@ -169,14 +159,12 @@ export function scoreWeek(days: DayInput[], today: string, config: ScoreConfig =
     const counted = isCounted(d, today);
     const dayDev = d.target && d.target.kcal > 0 ? (d.kcal - d.target.kcal) / d.target.kcal : null;
     const proteinHit = !!d.target && proteinShare(d, config) === 1;
-    const inBand = dayDev != null && d.target != null && bandFactor(dayDev, config.bands[d.target.goalType]) === 1;
     return {
       ...d,
       ended: d.date < today || (d.date === today && d.status === "complete"),
       counted,
       onTarget: counted && dayDev != null && Math.abs(dayDev) <= config.onTargetTolerance,
       proteinHit: counted && proteinHit,
-      perfect: counted && inBand && proteinHit,
     };
   });
 
@@ -212,9 +200,8 @@ export function scoreWeek(days: DayInput[], today: string, config: ScoreConfig =
     deviation,
     parts: { calories: Math.round(parts.calories * 10) / 10, protein: Math.round(parts.protein * 10) / 10, consistency: Math.round(parts.consistency * 10) / 10 },
     score,
-    grade: score == null ? null : gradeFor(score, config),
+    word: score == null ? null : wordFor(score, config),
     onTargetDays: scored.filter((d) => d.onTarget).length,
-    perfectDays: scored.filter((d) => d.perfect).length,
     bestDay,
     days: scored,
   };

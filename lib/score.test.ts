@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./dates";
-import { bandFactor, gradeFor, isComplete, SCORE_CONFIG, scoreWeek, streaks, weekDates, weekStartOf, type DayInput, type DayTarget } from "./score";
+import { bandFactor, isComplete, SCORE_CONFIG, scoreWeek, streaks, weekDates, weekStartOf, wordFor, type DayInput, type DayTarget } from "./score";
 
 const MON = "2026-11-23"; // a Monday
 const AFTER = "2026-12-01"; // the week is over
@@ -38,11 +38,14 @@ describe("bandFactor", () => {
   });
 });
 
-describe("grades", () => {
-  it("follow the thresholds", () => {
-    expect([100, 97, 96, 93, 90, 89, 87, 85, 80, 79, 77, 75, 72, 70, 65, 59, 0].map((s) => gradeFor(s))).toEqual(
-      ["A+", "A+", "A", "A", "A−", "B+", "B+", "B", "B−", "C+", "C+", "C", "C−", "C−", "D", "F", "F"],
-    );
+describe("week words", () => {
+  it("a kind word, never a fail: Great from 80, Good from 60, Steady below", () => {
+    expect([100, 80, 79, 60, 59, 0].map((s) => wordFor(s))).toEqual(["great", "great", "good", "good", "steady", "steady"]);
+  });
+  it("a normal week that's roughly on track is a great week, not just a perfect one", () => {
+    // 5% over budget while cutting, protein hit on most days, one day not logged.
+    const w = scoreWeek(week(2100, 150, cut, [{ protein: 120 }, { protein: 120 }, {}, {}, {}, {}, { entries: 0, kcal: 0, protein: 0 }]), AFTER);
+    expect(w.word).toBe("great");
   });
 });
 
@@ -66,7 +69,7 @@ describe("isComplete", () => {
 describe("scoreWeek", () => {
   it("a perfect cutting week scores 100 (A+)", () => {
     const w = scoreWeek(week(1900, 150), AFTER);
-    expect(w).toMatchObject({ finished: true, goalType: "cut", countedDays: 7, elapsedDays: 7, score: 100, grade: "A+", perfectDays: 7, onTargetDays: 7 });
+    expect(w).toMatchObject({ finished: true, goalType: "cut", countedDays: 7, elapsedDays: 7, score: 100, word: "great", onTargetDays: 7 });
     expect(w.parts).toEqual({ calories: 60, protein: 25, consistency: 15 });
     expect(w.budget).toBe(14000);
     expect(w.actual).toBe(13300);
@@ -77,7 +80,7 @@ describe("scoreWeek", () => {
     const w = scoreWeek(week(2170, 150), AFTER);
     expect(w.parts.calories).toBe(30);
     expect(w.score).toBe(70);
-    expect(w.grade).toBe("C−");
+    expect(w.word).toBe("good");
   });
 
   it("cutting: eating far less than planned also loses points (gently)", () => {
@@ -134,7 +137,7 @@ describe("scoreWeek", () => {
   it("no counted days → no score yet", () => {
     const w = scoreWeek(week(0, 0, cut, Array(7).fill({ entries: 0 })), AFTER);
     expect(w.score).toBeNull();
-    expect(w.grade).toBeNull();
+    expect(w.word).toBeNull();
   });
 
   describe("during the week", () => {

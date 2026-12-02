@@ -140,18 +140,19 @@ test("Today shows what's left of my target, and when I've gone over", async ({ p
   await expect(page.getByText("kcal over")).toBeVisible();
 });
 
-test("marking today complete counts it toward this week's score (and can be undone)", async ({ page }) => {
+test("marking today complete counts it toward this week (and can be undone)", async ({ page }) => {
   const fake = await fakeSupabase(page);
   await login(page);
   await quickAdd(page, 1900, 150);
-  await expect(page.getByTestId("week-card")).toContainText("Your score starts once a day is complete");
+  await expect(page.getByTestId("week-card")).toContainText("Your week starts once a day is complete");
 
   await page.getByTestId("mark-complete").click();
   await expect(page.getByTestId("day-complete")).toBeVisible();
   await expect(page.getByTestId("hanafubuki")).toBeAttached(); // a few petals for a completed day
-  await expect(page.getByTestId("week-score")).toContainText("1 day");
-  // A+ on a Monday; later in the week, the unlogged days before today cost consistency points.
-  await expect(page.getByTestId("week-grade")).toHaveText(daysSinceMonday() === 0 ? "A+" : /^[A-F]/);
+  // A kind word and plain facts, no grade or score (a missed day earlier in the week still leaves a great week).
+  await expect(page.getByTestId("week-word")).toHaveText("Great week so far");
+  await expect(page.getByTestId("week-facts")).toHaveText("On track 1 of 1 day · protein 1");
+  await expect(page.getByTestId("week-card")).not.toContainText(/\b[A-F][+−]?\b|out of 100/);
   expect(fake.tables.day_status).toEqual([expect.objectContaining({ log_date: today(), status: "complete" })]);
   // This week's details now show today's total; later days stay blank until they're over.
   await page.getByTestId("week-card").click();
@@ -164,12 +165,12 @@ test("marking today complete counts it toward this week's score (and can be undo
 
   await page.getByTestId("day-complete").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByTestId("mark-complete")).toBeVisible();
-  await expect(page.getByTestId("week-card")).toContainText("Your score starts once a day is complete");
+  await expect(page.getByTestId("week-card")).toContainText("Your week starts once a day is complete");
   // The small shower tidies itself away after about 5 seconds.
   await expect(page.getByTestId("hanafubuki")).not.toBeAttached({ timeout: 8_000 });
 });
 
-test("last week's recap appears on Today, explains the score, and goes away once seen", async ({ page }) => {
+test("last week's recap appears on Today, explains the week in plain words, and goes away once seen", async ({ page }) => {
   const fake = await fakeSupabase(page);
   const lastMonday = addDays(weekStartOf(today()), -7);
   for (let i = 0; i < 7; i++) seedEntry(fake, addDays(lastMonday, i), i < 5 ? 1900 : 2600, 150);
@@ -179,12 +180,13 @@ test("last week's recap appears on Today, explains the score, and goes away once
   await expect(card).toBeVisible();
   await card.click();
   const recap = page.getByTestId("recap-sheet");
-  await expect(recap.getByTestId("recap-score")).toBeVisible();
-  // 5 days at 1,900 + 2 at 2,600 = 14,700 vs 14,000 budget (+5%): over the cut band → partial calorie points.
-  await expect(recap).toContainText("700 kcal over your budget (+5%) over 7 counted days");
-  await expect(recap).toContainText("Target hit on 7 of 7 counted days");
+  // 5 days at 1,900 + 2 at 2,600 = 14,700 vs 14,000 planned (+5%): a bit over, still a great week.
+  await expect(recap.getByTestId("recap-word")).toHaveText("Great week");
+  await expect(recap).toContainText("700 kcal over your plan (+5%) over 7 complete days");
+  await expect(recap).toContainText("For losing fat, anywhere from 10% under to 2% over is right on track");
+  await expect(recap).toContainText("Target hit on 7 of 7 days");
   await expect(recap).toContainText("7 of 7 days fully logged");
-  await expect(recap.getByTestId("recap-grade")).toHaveText(/[A-F]/);
+  await expect(recap).not.toContainText(/Perfect|out of 100| \/ 60/);
   // Each day's calories, Monday to Sunday.
   const days = recap.getByTestId("day-total");
   await expect(days).toHaveCount(7);
@@ -203,7 +205,7 @@ async function openGreatLastWeek(page: Page) {
   for (let i = 0; i < 7; i++) seedEntry(fake, addDays(lastMonday, i), 1900, 150);
   await login(page);
   await page.getByTestId("last-week-card").click();
-  await expect(page.getByTestId("recap-sheet").getByTestId("recap-score")).toHaveText("100");
+  await expect(page.getByTestId("recap-sheet").getByTestId("recap-word")).toHaveText("Great week");
 }
 
 test("a great week ends with a shower of sakura petals, which then tidies itself away", async ({ page }) => {
@@ -220,7 +222,7 @@ test("no petals when the iPhone asks for reduced motion", async ({ page }) => {
   await expect(page.getByTestId("hanafubuki")).toHaveCount(0);
 });
 
-test("Progress → Scores lists past weeks and streaks", async ({ page }) => {
+test("Progress → Weeks lists past weeks with their words, and streaks", async ({ page }) => {
   const fake = await fakeSupabase(page);
   const thisMonday = weekStartOf(today());
   const lastMonday = addDays(thisMonday, -7);
@@ -229,17 +231,17 @@ test("Progress → Scores lists past weeks and streaks", async ({ page }) => {
   for (let d = thisMonday; d < today(); d = addDays(d, 1)) seedEntry(fake, d, 1950, 150);
   await login(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Progress" }).click();
-  await page.getByRole("tab", { name: "Scores" }).click();
+  await page.getByRole("tab", { name: "Weeks" }).click();
 
   const history = page.getByTestId("score-history");
   await expect(history).toBeVisible();
-  const lastWeekRow = history.getByTestId("week-row").filter({ hasText: "on target 7" });
-  await expect(lastWeekRow).toContainText("100");
-  await expect(lastWeekRow).toContainText("A+");
+  const lastWeekRow = history.getByTestId("week-row").filter({ hasText: "On track 7 of 7 days" });
+  await expect(lastWeekRow).toContainText("花 Great");
+  await expect(history.getByRole("button", { name: /: Great week$/ }).first()).toBeVisible();
   const daysBeforeToday = Math.round((Date.parse(today()) - Date.parse(lastMonday)) / 86_400_000);
   await expect(history).toContainText(`${daysBeforeToday} days`); // logging streak
   await lastWeekRow.click();
-  await expect(page.getByTestId("recap-sheet").getByTestId("recap-score")).toHaveText("100");
+  await expect(page.getByTestId("recap-sheet").getByTestId("recap-word")).toHaveText("Great week");
 });
 
 test("Me shows my goals, and I can update them", async ({ page }) => {
