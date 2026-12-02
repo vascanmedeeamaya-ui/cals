@@ -17,7 +17,7 @@ A personal nutrition and fitness app that installs on an iPhone's Home Screen (a
 | 1 | Food logging: search (USDA + Open Food Facts), barcode scan, portions, quick add, recents, favorites, saved meals | ✅ done |
 | 2 | Goals & weekly score: first-time setup, targets on Today, "done logging today", weekly score + recap, score history, streaks | ✅ done |
 | 3 | Weight log + smoothed trend, steps (typed in, or sent by an iPhone Shortcut with a personal key), Progress charts for weight, nutrition and steps | ✅ done |
-| 4 | Gym: ~100-exercise library + my own, routines, workout screen with last time's numbers and a rest timer (saved on the phone after every change), summary with PRs, calendar, history (edit/delete), exercise pages with an e1RM chart, quick check-in, sessions per week | ✅ done |
+| 4 | Gym: ~100-exercise library + my own, routines, workout screen with last time's numbers (saved on the phone after every change), summary with PRs, calendar, history (edit/delete), exercise pages with an e1RM chart, quick check-in, sessions per week | ✅ done |
 | 5 | AI: meal photo or description → estimate → review → log (USDA nutrients when they clearly match), label scan for custom foods, daily AI limit; weekly check-in with adaptive maintenance and a suggested target (never applied by itself) | ✅ done |
 | 6 | Logging with no signal (outbox + sync pill), the app opening offline with saved data, data export (JSON of everything + CSVs), readable text contrast, Reduce Motion support | ✅ done |
 
@@ -62,7 +62,7 @@ components/
   goals/     first-time setup + "update goals" (Onboarding), weekly check-in
   me/        Me sections (data export)
   offline/   SyncProvider: sends food-log changes made without signal
-  gym/       workout screen, rest timer, exercise picker, routines, summary + PRs, detail pages
+  gym/       workout screen, exercise picker, routines, summary + PRs, detail pages
   progress/  Progress sections: weight, nutrition, steps (+ range picker)
   score/     weekly score card, recap, score history, "done logging today"
   nav/       AppShell (login + first-time setup gates), TabBar, AddSheet (the ＋ sheet)

@@ -8,7 +8,6 @@ import { Jp } from "@/components/ui/Jp";
 import { Sheet } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { celebrate } from "@/lib/celebrate";
-import { useProfile } from "@/lib/data/goal-hooks";
 import { useExercises, useGymActions, useRoutines, useSetHistory } from "@/lib/data/gym-hooks";
 import { fetchWorkoutRows } from "@/lib/data/gym";
 import { addExercise, doneSets, fromRows, newDraft, toRows, type Draft, type SaveRows } from "@/lib/gym-draft";
@@ -47,13 +46,11 @@ export function GymProvider({ children }: { children: ReactNode }) {
   const exercises = useExercises();
   const history = useSetHistory();
   const routines = useRoutines();
-  const profile = useProfile();
   const actions = useGymActions();
   const toast = useToast();
 
   const byId = useMemo(() => new Map((exercises.data ?? []).map((e) => [e.id, e])), [exercises.data]);
   const kinds = useMemo(() => new Map<string, ExerciseKind>((exercises.data ?? []).map((e) => [e.id, e.kind])), [exercises.data]);
-  const restDefault = profile.data?.rest_timer_s ?? 90;
 
   const startWorkout = useCallback(
     (routineId: string | null = null) => {
@@ -70,7 +67,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
           const ex = byId.get(item.exercise_id);
           if (!ex) continue;
           const previous = lastSession(history.data ?? [], ex.id).map(fromHistory);
-          d = addExercise(d, { exerciseId: ex.id, kind: ex.kind, previous, targetSets: item.target_sets, targetReps: item.target_reps, restS: item.rest_s }, () => crypto.randomUUID());
+          d = addExercise(d, { exerciseId: ex.id, kind: ex.kind, previous, targetSets: item.target_sets, targetReps: item.target_reps }, () => crypto.randomUUID());
         }
       }
       setDraft(d);
@@ -147,7 +144,7 @@ export function GymProvider({ children }: { children: ReactNode }) {
       return;
     }
     // Keep the moment I tapped Finish as the end, even if it only saves later.
-    const d = draft.mode === "new" ? { ...draft, endedAt: draft.endedAt ?? new Date().toISOString(), pendingSave: true, rest: null } : draft;
+    const d = draft.mode === "new" ? { ...draft, endedAt: draft.endedAt ?? new Date().toISOString(), pendingSave: true } : draft;
     setDraft(d);
     void save(d);
   };
@@ -191,7 +188,6 @@ export function GymProvider({ children }: { children: ReactNode }) {
             update={(fn) => setDraft(fn)}
             exercises={byId}
             history={history.data ?? []}
-            restDefault={restDefault}
             today={today}
             onMinimize={() => setOpen(false)}
             onFinish={finish}

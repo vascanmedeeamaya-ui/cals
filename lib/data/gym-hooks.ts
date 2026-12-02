@@ -5,7 +5,6 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import type { SaveRows } from "@/lib/gym-draft";
 import type { Equipment, ExerciseKind, MuscleGroup } from "@/lib/gym";
 import { getSupabase } from "@/lib/supabase/client";
-import { goalKeys } from "./goal-hooks";
 import * as api from "./gym";
 
 export const gymKeys = {
@@ -73,7 +72,6 @@ export function useGymActions() {
       routinesChanged();
     },
   });
-  const restTimer = useMutation({ mutationFn: (s: number) => api.saveRestTimer(sb(), s), onSuccess: () => void qc.invalidateQueries({ queryKey: goalKeys.profile }) });
 
   return {
     saveWorkout: saveWorkout.mutateAsync,
@@ -83,6 +81,5 @@ export function useGymActions() {
     deleteRoutine: deleteRoutine.mutateAsync,
     createExercise: createExercise.mutateAsync,
     deleteExercise: deleteExercise.mutateAsync,
-    saveRestTimer: restTimer.mutateAsync,
   };
 }

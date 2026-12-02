@@ -24,8 +24,6 @@ export interface DraftExercise {
   exerciseId: string;
   kind: ExerciseKind;
   notes: string;
-  /** Rest after each set (falls back to my default). */
-  restS: number | null;
   /** From the routine, shown as the reps placeholder when there's no "last time". */
   targetReps: number | null;
   sets: DraftSet[];
@@ -42,8 +40,6 @@ export interface Draft {
   name: string;
   notes: string;
   exercises: DraftExercise[];
-  /** The rest timer, as wall-clock times so it stays right in the background. */
-  rest: { startedAt: string; endsAt: string } | null;
   /** I tapped Finish but it couldn't be saved yet (e.g. no signal): save it as soon as possible. */
   pendingSave?: boolean;
 }
@@ -51,7 +47,7 @@ export interface Draft {
 export type NewId = () => string;
 
 export function newDraft(o: { id: string; now: string; date: string; name?: string; routineId?: string | null }): Draft {
-  return { id: o.id, mode: "new", date: o.date, startedAt: o.now, endedAt: null, routineId: o.routineId ?? null, name: o.name ?? "", notes: "", exercises: [], rest: null };
+  return { id: o.id, mode: "new", date: o.date, startedAt: o.now, endedAt: null, routineId: o.routineId ?? null, name: o.name ?? "", notes: "", exercises: [] };
 }
 
 const blankSet = (id: string, prev: SetValues | null): DraftSet => ({ id, weight: "", reps: "", time: "", distance: "", rpe: null, done: false, completedAt: null, prev });
@@ -63,7 +59,6 @@ export interface AddExercise {
   previous: SetValues[];
   targetSets?: number | null;
   targetReps?: number | null;
-  restS?: number | null;
 }
 
 /** Adds an exercise with as many sets as last time (or the routine's target, or 3). */
@@ -72,7 +67,7 @@ export function addExercise(draft: Draft, a: AddExercise, newId: NewId): Draft {
   const sets = Array.from({ length: count }, (_, i) => blankSet(newId(), a.previous[i] ?? a.previous.at(-1) ?? null));
   return {
     ...draft,
-    exercises: [...draft.exercises, { id: newId(), exerciseId: a.exerciseId, kind: a.kind, notes: "", restS: a.restS ?? null, targetReps: a.targetReps ?? null, sets }],
+    exercises: [...draft.exercises, { id: newId(), exerciseId: a.exerciseId, kind: a.kind, notes: "", targetReps: a.targetReps ?? null, sets }],
   };
 }
 
@@ -150,9 +145,9 @@ export function setProblem(s: DraftSet, kind: ExerciseKind, targetReps: number |
 
 /**
  * Ticks a set: empty boxes take last time's numbers, so repeating it is one tap.
- * Ticking a done set un-ticks it. Starts the rest timer when a set is done.
+ * Ticking a done set un-ticks it.
  */
-export function toggleSet(draft: Draft, exId: string, setId: string, now: string, restS: number): { draft: Draft; error: string | null } {
+export function toggleSet(draft: Draft, exId: string, setId: string, now: string): { draft: Draft; error: string | null } {
   const ex = draft.exercises.find((e) => e.id === exId);
   const set = ex?.sets.find((s) => s.id === setId);
   if (!ex || !set) return { draft, error: null };
@@ -174,34 +169,12 @@ export function toggleSet(draft: Draft, exId: string, setId: string, now: string
   };
   const next = mapExercise(draft, exId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? filled : s)) }));
   // Still lifting: a Finish that couldn't save yet no longer stands.
-  const resumed = draft.mode === "new" ? { ...next, endedAt: null, pendingSave: false } : next;
-  return { draft: startRest(resumed, now, ex.restS ?? restS), error: null };
+  return { draft: draft.mode === "new" ? { ...next, endedAt: null, pendingSave: false } : next, error: null };
 }
 
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   return `${m}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-export function startRest(draft: Draft, now: string, seconds: number): Draft {
-  return { ...draft, rest: { startedAt: now, endsAt: new Date(Date.parse(now) + seconds * 1000).toISOString() } };
-}
-
-/** Adds (or takes away) time; never ends before now. */
-export function adjustRest(draft: Draft, deltaS: number, now: string): Draft {
-  if (!draft.rest) return draft;
-  const ends = Math.max(Date.parse(now), Date.parse(draft.rest.endsAt) + deltaS * 1000);
-  return { ...draft, rest: { ...draft.rest, endsAt: new Date(ends).toISOString() } };
-}
-
-export function stopRest(draft: Draft): Draft {
-  return { ...draft, rest: null };
-}
-
-/** Seconds of rest left (0 when over, null without a timer). */
-export function restLeft(draft: Draft, nowMs: number): number | null {
-  if (!draft.rest) return null;
-  return Math.max(0, Math.ceil((Date.parse(draft.rest.endsAt) - nowMs) / 1000));
 }
 
 export interface DraftProgress {
@@ -309,7 +282,7 @@ export function fromRows(rows: SaveRows, kinds: Map<string, ExerciseKind>): Draf
           completedAt: s.completed_at,
           prev: null,
         }));
-      return { id: e.id, exerciseId: e.exercise_id, kind, notes: e.notes ?? "", restS: null, targetReps: null, sets };
+      return { id: e.id, exerciseId: e.exercise_id, kind, notes: e.notes ?? "", targetReps: null, sets };
     });
   return {
     id: rows.workout.id,
@@ -321,6 +294,5 @@ export function fromRows(rows: SaveRows, kinds: Map<string, ExerciseKind>): Draf
     name: rows.workout.name ?? "",
     notes: rows.workout.notes ?? "",
     exercises,
-    rest: null,
   };
 }

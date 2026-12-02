@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addExercise, addSet, adjustRest, doneSets, fromRows, moveExercise, newDraft, progress, removeExercise, restLeft, toggleSet, toRows, updateSet, type Draft } from "./gym-draft";
+import { addExercise, addSet, doneSets, fromRows, moveExercise, newDraft, progress, removeExercise, toggleSet, toRows, updateSet, type Draft } from "./gym-draft";
 
 function ids() {
   let i = 0;
@@ -27,7 +27,7 @@ describe("adding exercises and sets", () => {
   });
   it("a new set copies the set before it as its placeholder", () => {
     let d = benchDraft();
-    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[1].id, NOW, 90).draft;
+    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[1].id, NOW).draft;
     d = addSet(d, d.exercises[0].id, () => "new");
     expect(d.exercises[0].sets[2]).toMatchObject({ id: "new", prev: prev(60, 6), done: false });
   });
@@ -42,77 +42,68 @@ describe("adding exercises and sets", () => {
 });
 
 describe("ticking sets", () => {
-  it("one tap repeats last time's set, and starts the rest timer", () => {
+  it("one tap repeats last time's set", () => {
     const d = benchDraft();
     const ex = d.exercises[0];
-    const { draft, error } = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90);
+    const { draft, error } = toggleSet(d, ex.id, ex.sets[0].id, NOW);
     expect(error).toBeNull();
     expect(draft.exercises[0].sets[0]).toMatchObject({ weight: "60", reps: "8", done: true, completedAt: NOW });
-    expect(draft.rest).toEqual({ startedAt: NOW, endsAt: "2026-11-30T17:01:30.000Z" });
-    expect(restLeft(draft, Date.parse(NOW) + 30_000)).toBe(60);
   });
   it("what I type wins over last time", () => {
     let d = benchDraft();
     const ex = d.exercises[0];
     d = updateSet(d, ex.id, ex.sets[0].id, { weight: "62,5" });
-    d = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, ex.id, ex.sets[0].id, NOW).draft;
     expect(doneSets(d)).toEqual([{ exerciseId: "bench", weight: 62.5, reps: 8, durationS: null, distanceM: null, rpe: null }]);
   });
   it("explains what's missing instead of ticking", () => {
     const next = ids();
     const d = addExercise(newDraft({ id: "w", now: NOW, date: "2026-11-30" }), { exerciseId: "bench", kind: "weight_reps", previous: [] }, next);
     const ex = d.exercises[0];
-    expect(toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).error).toBe("Enter the reps");
+    expect(toggleSet(d, ex.id, ex.sets[0].id, NOW).error).toBe("Enter the reps");
     const withReps = updateSet(d, ex.id, ex.sets[0].id, { reps: "8" });
-    expect(toggleSet(withReps, ex.id, ex.sets[0].id, NOW, 90).error).toBe("Enter the weight");
+    expect(toggleSet(withReps, ex.id, ex.sets[0].id, NOW).error).toBe("Enter the weight");
     const bad = updateSet(d, ex.id, ex.sets[0].id, { weight: "60", reps: "7.5" });
-    expect(toggleSet(bad, ex.id, ex.sets[0].id, NOW, 90).error).toBe("Reps must be a whole number");
+    expect(toggleSet(bad, ex.id, ex.sets[0].id, NOW).error).toBe("Reps must be a whole number");
   });
   it("bodyweight needs only reps; timed needs a time; routine targets fill reps", () => {
     const next = ids();
     let d = newDraft({ id: "w", now: NOW, date: "2026-11-30" });
     d = addExercise(d, { exerciseId: "pullup", kind: "bodyweight_reps", previous: [], targetReps: 10 }, next);
     d = addExercise(d, { exerciseId: "plank", kind: "timed", previous: [] }, next);
-    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[0].id, NOW).draft;
     expect(d.exercises[0].sets[0]).toMatchObject({ reps: "10", done: true });
-    expect(toggleSet(d, d.exercises[1].id, d.exercises[1].sets[0].id, NOW, 90).error).toContain("time");
+    expect(toggleSet(d, d.exercises[1].id, d.exercises[1].sets[0].id, NOW).error).toContain("time");
     d = updateSet(d, d.exercises[1].id, d.exercises[1].sets[0].id, { time: "1:30" });
-    d = toggleSet(d, d.exercises[1].id, d.exercises[1].sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, d.exercises[1].id, d.exercises[1].sets[0].id, NOW).draft;
     expect(doneSets(d).find((s) => s.exerciseId === "plank")?.durationS).toBe(90);
   });
   it("ticking another set after a Finish that couldn't save means I'm still lifting", () => {
     let d: Draft = { ...benchDraft(), endedAt: "2026-11-30T17:30:00.000Z", pendingSave: true };
     const ex = d.exercises[0];
-    d = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, ex.id, ex.sets[0].id, NOW).draft;
     expect(d).toMatchObject({ endedAt: null, pendingSave: false });
   });
   it("ticking again un-ticks; progress counts done sets", () => {
     let d = benchDraft();
     const ex = d.exercises[0];
-    d = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, ex.id, ex.sets[0].id, NOW).draft;
     expect(progress(d)).toEqual({ done: 1, total: 2 });
-    d = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, ex.id, ex.sets[0].id, NOW).draft;
     expect(progress(d)).toEqual({ done: 0, total: 2 });
-  });
-  it("rest can be lengthened or shortened, but never below zero", () => {
-    let d = toggleSet(benchDraft(), "id3", "id1", NOW, 90).draft;
-    d = adjustRest(d, 15, NOW);
-    expect(restLeft(d, Date.parse(NOW))).toBe(105);
-    d = adjustRest(d, -500, NOW);
-    expect(restLeft(d, Date.parse(NOW))).toBe(0);
   });
 });
 
 describe("saving", () => {
   it("keeps the end time from when I tapped Finish", () => {
     let d = benchDraft();
-    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, d.exercises[0].id, d.exercises[0].sets[0].id, NOW).draft;
     expect(toRows({ ...d, endedAt: "2026-11-30T17:45:00.000Z" }, "2026-11-30T21:00:00.000Z").workout.ended_at).toBe("2026-11-30T17:45:00.000Z");
   });
   it("saves only done sets, and leaves out exercises without any", () => {
     let d = addExercise(benchDraft(), { exerciseId: "row", kind: "weight_reps", previous: [] }, () => `r${Math.random()}`);
     const ex = d.exercises[0];
-    d = toggleSet(d, ex.id, ex.sets[1].id, NOW, 90).draft;
+    d = toggleSet(d, ex.id, ex.sets[1].id, NOW).draft;
     const rows = toRows({ ...d, name: " Push ", notes: "" }, "2026-11-30T18:00:00.000Z");
     expect(rows.workout).toMatchObject({ id: "w1", workout_date: "2026-11-30", ended_at: "2026-11-30T18:00:00.000Z", name: "Push", notes: null, kind: "full", status: "finished" });
     expect(rows.exercises).toHaveLength(1);
@@ -121,7 +112,7 @@ describe("saving", () => {
   it("a saved workout comes back as an editable draft", () => {
     let d = benchDraft();
     const ex = d.exercises[0];
-    d = toggleSet(d, ex.id, ex.sets[0].id, NOW, 90).draft;
+    d = toggleSet(d, ex.id, ex.sets[0].id, NOW).draft;
     const rows = toRows(d, "2026-11-30T18:00:00.000Z");
     const back = fromRows(rows, new Map([["bench", "weight_reps"]]));
     expect(back.mode).toBe("edit");

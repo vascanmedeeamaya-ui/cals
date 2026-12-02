@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
   await fakeFoodApis(page);
 });
 
-test("a workout: last time's numbers in every set, one tap to repeat, rest timer, then a summary with PRs", async ({ page }) => {
+test("a workout: last time's numbers in every set, one tap to repeat, then a summary with PRs", async ({ page }) => {
   const fake = await fakeSupabase(page);
   seedBench(fake, 3, [
     [60, 8],
@@ -52,14 +52,11 @@ test("a workout: last time's numbers in every set, one tap to repeat, rest timer
   await expect(rows.nth(0).getByTestId("set-last")).toHaveText("60 × 8");
   await expect(rows.nth(0).getByLabel("Set 1 weight in kg")).toHaveAttribute("placeholder", "60");
 
-  // One tap repeats last time's set, and the rest timer starts.
+  // One tap repeats last time's set (no rest timer pops up).
   await rows.nth(0).getByTestId("set-done").click();
   await expect(rows.nth(0).getByTestId("set-done")).toHaveAttribute("aria-pressed", "true");
   await expect(rows.nth(0).getByLabel("Set 1 weight in kg")).toHaveValue("60");
-  await expect(page.getByTestId("rest-timer")).toBeVisible();
-  await expect(page.getByTestId("rest-left")).toHaveText(/^1:(30|29|28)$/);
-  await page.getByRole("button", { name: "15 seconds more" }).click();
-  await expect(page.getByTestId("rest-left")).toHaveText(/^1:(45|44|43|42)$/);
+  await expect(page.getByText(/^Rest/)).toHaveCount(0);
 
   // A heavier second set.
   await rows.nth(1).getByLabel("Set 2 weight in kg").fill("62.5");

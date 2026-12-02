@@ -123,6 +123,3 @@ export async function fetchSetHistory(sb: SupabaseClient): Promise<HistorySet[]>
   return rows.map((r) => ({ ...r, weight_kg: n(r.weight_kg), reps: n(r.reps), duration_s: n(r.duration_s), distance_m: n(r.distance_m), rpe: n(r.rpe) }));
 }
 
-export async function saveRestTimer(sb: SupabaseClient, seconds: number): Promise<void> {
-  check(await sb.from("profiles").upsert({ rest_timer_s: seconds }, { onConflict: "user_id" }).select("user_id"));
-}

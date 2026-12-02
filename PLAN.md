@@ -79,7 +79,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 
 | Table | What it holds | Key columns |
 |---|---|---|
-| `profiles` | me | sex, birthdate, height_cm, activity_level, country_code, timezone, step_goal (10000), rest_timer_s (90, added in stage 4), ai_daily_cap (40, stage 5) |
+| `profiles` | me | sex, birthdate, height_cm, activity_level, country_code, timezone, step_goal (10000), rest_timer_s (90, added in stage 4; unused since the rest timer was removed), ai_daily_cap (40, stage 5) |
 | `goal_history` | targets over time | effective_from (date), goal_type (cut/maintain/bulk), rate_kg_per_week, kcal, protein_g, carbs_g, fat_g, source (formula/manual/adaptive) |
 | `meal_slots` | Breakfast/Lunch/Dinner/Snacks (editable) | name, sort_order, starts_at (time, for auto-pick) |
 | `foods` | my custom foods + cached OFF/USDA products | source (off/usda/custom), external_id, barcode, name, brand, image_url, basis (g/ml), kcal/protein/carbs/fat/fiber/sugar/satfat/sodium **per 100**, serving_g, serving_label, portions (json), is_favorite, use_count, last_used_at, copied_from_id |
@@ -107,7 +107,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 - **＋ sheet:** Scan · Search · AI photo · Describe meal · Quick add · Log weight · Start workout.
 - **Food:** search, scanner, portion sheet, quick add, custom food form (+ AI label scan), saved meals, AI review sheet.
 - **Progress:** Weight · Nutrition · Steps · Gym · Weekly scores (+ week detail), with 1W–All ranges.
-- **Gym:** home (routines, recent workouts, calendar), routine editor, active workout (rest timer), exercise picker, summary + PRs, exercise detail charts.
+- **Gym:** home (routines, recent workouts, calendar), routine editor, active workout, exercise picker, summary + PRs, exercise detail charts.
 - **Me:** profile, goals + history, "how we got your numbers", adaptive TDEE, meals, Apple Health connect (tokens + guide), AI cap, data export, sign out.
 
 ## 6. Phases
@@ -118,7 +118,7 @@ Every table has `user_id` and RLS (`user_id = auth.uid()`), except the shared se
 | **1** | Food schema + RLS, OFF + USDA routes with caching, search, barcode scanner, "not found → add product", portion sheet, quick add, recents/favorites, copy meal, saved meals, custom foods, Today screen | Scan and search real foods and log your whole day |
 | **2** | Onboarding, targets (formula + overrides), goal history, day-complete toggle, weekly score + tests, weekly card, Monday recap, score history | See your rings fill against your targets and get a live weekly score |
 | **3** | Weight + trend, profile, steps (manual + Shortcut endpoint + tokens + guide), nutrition/steps charts | Weigh in, see your trend, and get steps automatically every night |
-| **4** | Exercise library, routines, active workout + rest timer + auto-save, summary + PRs, history, charts, quick check-in | Log a real gym session with last time's numbers shown |
+| **4** | Exercise library, routines, active workout + auto-save (its rest timer was later removed), summary + PRs, history, charts, quick check-in | Log a real gym session with last time's numbers shown |
 | **5** | AI photo / text / label (review sheet, daily cap), adaptive TDEE + Monday check-in | Snap a meal and get an editable estimate |
 | **6** | Offline outbox + sync indicator, streaks/badges/confetti, polish, accessibility, data export | Log with no signal, plus the fun extras |
 

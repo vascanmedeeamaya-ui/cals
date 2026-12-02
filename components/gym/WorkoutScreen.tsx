@@ -1,8 +1,8 @@
 "use client";
 
-import { Check, ChevronDown, ChevronUp, Ellipsis, Plus, StickyNote, Timer, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Ellipsis, Plus, StickyNote, Trash2 } from "lucide-react";
 import { motion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useScrollLock } from "@/components/hooks/useScrollLock";
 import { overlayStyle, useVisualViewport } from "@/components/hooks/useVisualViewport";
 import { Jp } from "@/components/ui/Jp";
@@ -13,14 +13,11 @@ import { dayTitle } from "@/lib/dates";
 import {
   addExercise,
   addSet,
-  adjustRest,
   moveExercise,
   progress,
   removeExercise,
   removeSet,
-  restLeft,
   setExerciseNotes,
-  stopRest,
   toggleSet,
   updateSet,
   type Draft,
@@ -28,12 +25,11 @@ import {
   type DraftSet,
 } from "@/lib/gym-draft";
 import { formatClock, fromHistory, lastSession, MUSCLES, type Exercise, type HistorySet } from "@/lib/gym";
-import { playChime, unlockChime } from "./chime";
 import { ExercisePicker } from "./ExercisePicker";
 
 const newId = () => crypto.randomUUID();
 
-/** Ticks every second while mounted (for the workout clock and the rest timer). */
+/** Ticks every second while mounted (for the workout clock). */
 export function useNow(intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -53,7 +49,6 @@ interface WorkoutScreenProps {
   update: (fn: (d: Draft) => Draft) => void;
   exercises: Map<string, Exercise>;
   history: HistorySet[];
-  restDefault: number;
   today: string;
   onMinimize: () => void;
   onFinish: () => void;
@@ -62,7 +57,7 @@ interface WorkoutScreenProps {
 }
 
 /** The workout in progress (or a saved one being edited), full screen. */
-export function WorkoutScreen({ draft, update, exercises, history, restDefault, today, onMinimize, onFinish, onDiscard, saving }: WorkoutScreenProps) {
+export function WorkoutScreen({ draft, update, exercises, history, today, onMinimize, onFinish, onDiscard, saving }: WorkoutScreenProps) {
   const viewport = useVisualViewport();
   useScrollLock(true);
   const toast = useToast();
@@ -80,13 +75,12 @@ export function WorkoutScreen({ draft, update, exercises, history, restDefault, 
   };
 
   const toggle = (ex: DraftExercise, set: DraftSet) => {
-    unlockChime();
-    const result = toggleSet(draft, ex.id, set.id, new Date().toISOString(), restDefault);
+    const result = toggleSet(draft, ex.id, set.id, new Date().toISOString());
     if (result.error) {
       toast(result.error, { tone: "error" });
       return;
     }
-    update(() => (editing ? stopRest(result.draft) : result.draft));
+    update(() => result.draft);
   };
 
   return (
@@ -122,7 +116,7 @@ export function WorkoutScreen({ draft, update, exercises, history, restDefault, 
         </button>
       </header>
 
-      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-40">
+      <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
         {draft.exercises.length === 0 && (
           <p className="rounded-[var(--radius-card)] bg-surface px-5 py-8 text-center text-[15px] text-label-2 ring-1 ring-hairline">
             Add your first exercise. Last time&apos;s numbers show up in each set, so repeating a set is one tap.
@@ -156,8 +150,6 @@ export function WorkoutScreen({ draft, update, exercises, history, restDefault, 
           <Trash2 size={16} aria-hidden /> {confirmDiscard ? (editing ? "Tap again to drop the changes" : "Tap again to discard this workout") : editing ? "Cancel editing" : "Discard workout"}
         </button>
       </div>
-
-      {draft.rest && !editing && <RestBar draft={draft} now={now} update={update} />}
 
       <ExercisePicker open={picking} onClose={() => setPicking(false)} onPick={pick} />
       <ExerciseMenu
@@ -301,53 +293,5 @@ function ExerciseMenu({ ex, name, first, last, onClose, update }: { ex: DraftExe
         </div>
       )}
     </Sheet>
-  );
-}
-
-/** The rest timer: counts down from wall-clock times, so it stays right in the background. */
-function RestBar({ draft, now, update }: { draft: Draft; now: number; update: WorkoutScreenProps["update"] }) {
-  const total = Math.max(1, Math.round((Date.parse(draft.rest!.endsAt) - Date.parse(draft.rest!.startedAt)) / 1000));
-  // The clock ticks once a second, so cap at the full time right after a set is ticked.
-  const left = Math.min(total, restLeft(draft, now) ?? 0);
-  const chimed = useRef<string | null>(null);
-  useEffect(() => {
-    if (left === 0 && draft.rest && chimed.current !== draft.rest.endsAt && document.visibilityState === "visible") {
-      chimed.current = draft.rest.endsAt;
-      playChime();
-    }
-  }, [left, draft.rest]);
-
-  const over = left === 0;
-  return (
-    <div className="absolute inset-x-0 bottom-0 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]" data-testid="rest-timer">
-      <div className="flex items-center gap-3 rounded-2xl bg-surface-2/95 p-3 shadow-2xl ring-1 ring-hairline backdrop-blur">
-        <div className="relative grid size-12 shrink-0 place-items-center">
-          <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90" aria-hidden>
-            <circle cx="24" cy="24" r="21" fill="none" stroke="var(--color-gym)" strokeOpacity={0.2} strokeWidth="4" />
-            <circle cx="24" cy="24" r="21" fill="none" stroke="var(--color-gym)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(left / total) * 131.9} 131.9`} />
-          </svg>
-          <Timer size={18} className="text-gym" aria-hidden />
-        </div>
-        <p className="min-w-0 flex-1" aria-live="polite">
-          <span className="tabular block text-[22px] font-semibold leading-tight" data-testid="rest-left">
-            {over ? "Rest over" : formatClock(left)}
-          </span>
-          <span className="block text-[12px] text-label-2">{over ? "Next set when you're ready" : "Rest 休憩"}</span>
-        </p>
-        {!over && (
-          <>
-            <button type="button" onClick={() => update((d) => adjustRest(d, -15, new Date().toISOString()))} className="tabular h-10 rounded-full bg-surface-3 px-3 text-[14px] font-semibold" aria-label="15 seconds less">
-              −15
-            </button>
-            <button type="button" onClick={() => update((d) => adjustRest(d, 15, new Date().toISOString()))} className="tabular h-10 rounded-full bg-surface-3 px-3 text-[14px] font-semibold" aria-label="15 seconds more">
-              +15
-            </button>
-          </>
-        )}
-        <button type="button" onClick={() => update(stopRest)} className="h-10 rounded-full px-3 text-[14px] font-semibold text-label-2">
-          {over ? "OK" : "Skip"}
-        </button>
-      </div>
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, CircleCheck, Dumbbell, Library, Minus, Play, Plus, Timer } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleCheck, Dumbbell, Library, Play, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLog } from "@/components/food/LogProvider";
 import { ExerciseDetailSheet, WorkoutDetailSheet } from "@/components/gym/Details";
@@ -8,14 +8,10 @@ import { ExercisePicker } from "@/components/gym/ExercisePicker";
 import { useGym } from "@/components/gym/GymProvider";
 import { RoutineEditor } from "@/components/gym/RoutineEditor";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PrimaryButton } from "@/components/ui/Form";
 import { Jp } from "@/components/ui/Jp";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Sheet } from "@/components/ui/Sheet";
-import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/cn";
-import { useProfile } from "@/lib/data/goal-hooks";
-import { useExercises, useGymActions, useRoutines, useSetHistory, useWorkouts } from "@/lib/data/gym-hooks";
+import { useExercises, useRoutines, useSetHistory, useWorkouts } from "@/lib/data/gym-hooks";
 import { addDays, dayTitle, fromIsoDate, toIsoDate } from "@/lib/dates";
 import { formatDuration, volume } from "@/lib/gym";
 import { weekStartOf } from "@/lib/score";
@@ -27,12 +23,10 @@ export function GymView() {
   const routines = useRoutines();
   const history = useSetHistory();
   const exercises = useExercises();
-  const profile = useProfile();
   const [editing, setEditing] = useState<string | null | undefined>(undefined); // undefined = closed, null = new
   const [detail, setDetail] = useState<string | null>(null);
   const [library, setLibrary] = useState(false);
   const [exerciseId, setExerciseId] = useState<string | null>(null);
-  const [restOpen, setRestOpen] = useState(false);
 
   const list = workouts.data ?? [];
   const trainedToday = !!today && list.some((w) => w.workout_date === today);
@@ -127,12 +121,6 @@ export function GymView() {
             <span className="text-label-3">{exercises.data?.length ?? ""}</span>
             <ChevronRight size={18} className="text-label-3" aria-hidden />
           </button>
-          <button type="button" onClick={() => setRestOpen(true)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-[16px] active:bg-surface-2" data-testid="rest-setting">
-            <Timer size={20} className="text-label-2" aria-hidden />
-            <span className="flex-1">Rest timer</span>
-            <span className="tabular text-label-2">{profile.data?.rest_timer_s ?? 90} s</span>
-            <ChevronRight size={18} className="text-label-3" aria-hidden />
-          </button>
         </div>
       </div>
 
@@ -148,7 +136,6 @@ export function GymView() {
         }}
       />
       <ExerciseDetailSheet exerciseId={exerciseId} onClose={() => setExerciseId(null)} />
-      <RestSheet open={restOpen} onClose={() => setRestOpen(false)} initial={profile.data?.rest_timer_s ?? 90} />
     </>
   );
 }
@@ -224,50 +211,5 @@ function Calendar({ today, trained, onOpen }: { today: string; trained: Map<stri
         </div>
       </div>
     </Section>
-  );
-}
-
-function RestSheet({ open, onClose, initial }: { open: boolean; onClose: () => void; initial: number }) {
-  return (
-    <Sheet open={open} onClose={onClose} title="Rest timer" jp="休憩" testId="rest-sheet">
-      {open && <RestForm initial={initial} onDone={onClose} />}
-    </Sheet>
-  );
-}
-
-function RestForm({ initial, onDone }: { initial: number; onDone: () => void }) {
-  const [s, setS] = useState(initial);
-  const { saveRestTimer } = useGymActions();
-  const toast = useToast();
-  const nudge = (d: number) => setS((v) => Math.min(600, Math.max(15, v + d)));
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-center gap-5 py-2">
-        <button type="button" aria-label="15 seconds less" onClick={() => nudge(-15)} className="grid size-12 place-items-center rounded-full bg-surface-2 text-label-2">
-          <Minus size={22} aria-hidden />
-        </button>
-        <p className="min-w-[5ch] text-center font-serif text-[44px] font-medium leading-none" data-testid="rest-value">
-          {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-        </p>
-        <button type="button" aria-label="15 seconds more" onClick={() => nudge(15)} className="grid size-12 place-items-center rounded-full bg-surface-2 text-label-2">
-          <Plus size={22} aria-hidden />
-        </button>
-      </div>
-      <p className="text-center text-[13px] text-label-3">Starts after each set you tick. 1:30 suits most lifting; heavy sets may need 2–3 min.</p>
-      <PrimaryButton
-        type="button"
-        onClick={async () => {
-          try {
-            await saveRestTimer(s);
-            toast(`Rest timer: ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
-            onDone();
-          } catch {
-            toast("Couldn't save. Check your connection.", { tone: "error" });
-          }
-        }}
-      >
-        Save
-      </PrimaryButton>
-    </div>
   );
 }
